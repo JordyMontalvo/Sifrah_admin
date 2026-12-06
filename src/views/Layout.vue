@@ -174,7 +174,7 @@
                 <span>Banner</span>
               </a>
 
-              <!-- Campaña Viaja a Paracas -->
+              <!-- Viajes (campaña Viaje a Paracas) -->
               <a
                 class="navbar-item"
                 href="/campaign-paracas"
@@ -183,7 +183,7 @@
                 <span class="icon">
                   <i class="fas fa-bus"></i>
                 </span>
-                <span>Viaja a Paracas</span>
+                <span>Viajes</span>
               </a>
 
               <!-- Redes sociales -->

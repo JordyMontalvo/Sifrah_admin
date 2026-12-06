@@ -3,7 +3,7 @@
     <div class="cp-admin">
       <div class="cp-head">
         <div>
-          <h1 class="title">Campaña «{{ form.title || 'Viaja a Paracas' }}»</h1>
+          <h1 class="title">Viajes · {{ form.title || 'Viaje a Paracas' }}</h1>
           <p class="subtitle">Banner, textos y periodo de calificación que ve el socio en su pestaña.</p>
         </div>
         <span class="tag" :class="statusClass">{{ statusLabel }}</span>
@@ -13,7 +13,7 @@
 
       <form v-else class="cp-grid" @submit.prevent="save">
         <div class="box">
-          <h2 class="subtitle is-5">Banner</h2>
+          <h2 class="subtitle is-5">Banner desktop</h2>
           <div class="cp-preview" :style="previewStyle">
             <div class="cp-preview-text">
               <strong>{{ form.title }}</strong>
@@ -31,7 +31,33 @@
               <span class="file-name" v-if="file">{{ file.name }}</span>
             </label>
           </div>
-          <p class="help">Recomendado: 1600×450 px. La imagen se guarda al pulsar «Guardar cambios».</p>
+          <p class="help">Recomendado: 1600×450 px (horizontal). Se guarda al pulsar «Guardar cambios».</p>
+
+          <h2 class="subtitle is-5 mt-5">Banner móvil</h2>
+          <div class="cp-mobile-wrap">
+            <div class="cp-preview cp-preview--mobile" :style="previewMobileStyle">
+              <div class="cp-preview-text">
+                <strong>{{ form.title }}</strong>
+                <span>{{ form.description }}</span>
+                <small>{{ periodText }}</small>
+              </div>
+            </div>
+            <div>
+              <div class="file is-small">
+                <label class="file-label">
+                  <input class="file-input" type="file" accept="image/*" @change="onFileMobile" />
+                  <span class="file-cta">
+                    <span class="file-icon"><i class="fas fa-upload"></i></span>
+                    <span class="file-label">{{ form.bannerMobile ? 'Reemplazar banner móvil' : 'Cargar banner móvil' }}</span>
+                  </span>
+                  <span class="file-name" v-if="fileMobile">{{ fileMobile.name }}</span>
+                </label>
+              </div>
+              <p class="help">Recomendado: 800×700 px (casi cuadrado). Deja espacio libre arriba a la izquierda para el texto.</p>
+              <p class="help" v-if="!form.bannerMobile && !localPreviewMobile">Si no cargas uno, en móvil se usa el banner desktop recortado.</p>
+              <button v-else type="button" class="button is-small is-light mt-2" @click="removeMobile">Quitar banner móvil</button>
+            </div>
+          </div>
         </div>
 
         <div class="box">
@@ -41,7 +67,7 @@
             <input class="input" v-model.trim="form.title" maxlength="120" required />
           </div>
           <div class="field">
-            <label class="label">Descripción</label>
+            <label class="label">Subtítulo</label>
             <input class="input" v-model.trim="form.description" maxlength="300" />
           </div>
           <div class="columns">
@@ -103,6 +129,8 @@ export default {
       saving: false,
       file: null,
       localPreview: "",
+      fileMobile: null,
+      localPreviewMobile: "",
       status: "",
       errorMsg: "",
       okMsg: "",
@@ -110,14 +138,19 @@ export default {
         title: "",
         description: "",
         banner: "",
+        bannerMobile: "",
         startDate: "",
         endDate: "",
         enabled: true,
-        targets: { activation: 160, products: 18, promotions: 3, teamGrowthPercent: 20 },
+        targets: { activation: 160, products: 16, promotions: 3, teamGrowthPercent: 20 },
       },
     };
   },
   computed: {
+    previewMobileStyle() {
+      const src = this.localPreviewMobile || this.form.bannerMobile || this.localPreview || this.form.banner;
+      return src ? { backgroundImage: `url("${src}")` } : {};
+    },
     previewStyle() {
       const src = this.localPreview || this.form.banner;
       return src ? { backgroundImage: `url("${src}")` } : {};
@@ -148,6 +181,7 @@ export default {
         title: c.title,
         description: c.description,
         banner: c.banner,
+        bannerMobile: c.bannerMobile || "",
         startDate: c.startDate,
         endDate: c.endDate,
         enabled: c.enabled !== false,
@@ -165,6 +199,21 @@ export default {
       } finally {
         this.loading = false;
       }
+    },
+    onFileMobile(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (!f.type.startsWith("image/")) {
+        this.errorMsg = "Selecciona un archivo de imagen";
+        return;
+      }
+      this.fileMobile = f;
+      this.localPreviewMobile = URL.createObjectURL(f);
+    },
+    removeMobile() {
+      this.fileMobile = null;
+      this.localPreviewMobile = "";
+      this.form.bannerMobile = "";
     },
     onFile(e) {
       const f = e.target.files && e.target.files[0];
@@ -191,6 +240,11 @@ export default {
           if (!url || typeof url !== "string") throw new Error("upload failed");
           payload.banner = url;
         }
+        if (this.fileMobile) {
+          const urlM = await lib.upload(this.fileMobile, this.fileMobile.name, "campaign_banner");
+          if (!urlM || typeof urlM !== "string") throw new Error("upload failed");
+          payload.bannerMobile = urlM;
+        }
         const { data } = await api.campaignParacas.POST(payload);
         if (data.error) {
           this.errorMsg = data.msg || "No se pudo guardar";
@@ -199,6 +253,8 @@ export default {
         this.apply(data);
         this.file = null;
         this.localPreview = "";
+        this.fileMobile = null;
+        this.localPreviewMobile = "";
         this.okMsg = "Cambios guardados. Ya se reflejan en la pestaña del socio.";
       } catch (e) {
         console.error(e);
@@ -223,5 +279,11 @@ export default {
 .cp-preview-text { position: relative; color: #fff; display: flex; flex-direction: column; gap: 4px; }
 .cp-preview-text strong { font-size: 28px; color: #fff; }
 .cp-preview-text span { font-size: 18px; }
+.cp-mobile-wrap { display: flex; gap: 18px; align-items: flex-start; }
+.cp-preview--mobile { flex: none; width: 200px; min-height: 175px; padding: 16px; align-items: flex-start; }
+.cp-preview--mobile::before { background: linear-gradient(180deg, rgba(10,14,22,.85), rgba(10,14,22,.3)); }
+.cp-preview--mobile .cp-preview-text strong { font-size: 18px; }
+.cp-preview--mobile .cp-preview-text span { font-size: 12px; }
+.cp-preview--mobile .cp-preview-text small { font-size: 10px; }
 @media (max-width: 900px) { .cp-grid { grid-template-columns: 1fr; } }
 </style>
