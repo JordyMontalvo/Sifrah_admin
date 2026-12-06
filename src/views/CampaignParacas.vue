@@ -1,0 +1,227 @@
+<template>
+  <Layout>
+    <div class="cp-admin">
+      <div class="cp-head">
+        <div>
+          <h1 class="title">Campaña «{{ form.title || 'Viaja a Paracas' }}»</h1>
+          <p class="subtitle">Banner, textos y periodo de calificación que ve el socio en su pestaña.</p>
+        </div>
+        <span class="tag" :class="statusClass">{{ statusLabel }}</span>
+      </div>
+
+      <div v-if="loading" class="has-text-centered"><i class="fas fa-spinner fa-spin"></i> Cargando…</div>
+
+      <form v-else class="cp-grid" @submit.prevent="save">
+        <div class="box">
+          <h2 class="subtitle is-5">Banner</h2>
+          <div class="cp-preview" :style="previewStyle">
+            <div class="cp-preview-text">
+              <strong>{{ form.title }}</strong>
+              <span>{{ form.description }}</span>
+              <small>{{ periodText }}</small>
+            </div>
+          </div>
+          <div class="file is-small mt-3">
+            <label class="file-label">
+              <input class="file-input" type="file" accept="image/*" @change="onFile" />
+              <span class="file-cta">
+                <span class="file-icon"><i class="fas fa-upload"></i></span>
+                <span class="file-label">{{ form.banner ? 'Reemplazar banner' : 'Cargar banner' }}</span>
+              </span>
+              <span class="file-name" v-if="file">{{ file.name }}</span>
+            </label>
+          </div>
+          <p class="help">Recomendado: 1600×450 px. La imagen se guarda al pulsar «Guardar cambios».</p>
+        </div>
+
+        <div class="box">
+          <h2 class="subtitle is-5">Contenido y periodo</h2>
+          <div class="field">
+            <label class="label">Título</label>
+            <input class="input" v-model.trim="form.title" maxlength="120" required />
+          </div>
+          <div class="field">
+            <label class="label">Descripción</label>
+            <input class="input" v-model.trim="form.description" maxlength="300" />
+          </div>
+          <div class="columns">
+            <div class="column field">
+              <label class="label">Inicio de calificación</label>
+              <input class="input" type="date" v-model="form.startDate" required />
+            </div>
+            <div class="column field">
+              <label class="label">Fin de calificación (inclusive)</label>
+              <input class="input" type="date" v-model="form.endDate" :min="form.startDate" required />
+            </div>
+          </div>
+          <p class="help">Fechas en hora de Lima: desde las 00:00 del inicio hasta las 23:59 del fin.</p>
+
+          <h2 class="subtitle is-6 mt-4">Metas</h2>
+          <div class="columns is-multiline">
+            <div class="column is-half field">
+              <label class="label">Productos adicionales</label>
+              <input class="input" type="number" min="0" v-model.number="form.targets.products" />
+            </div>
+            <div class="column is-half field">
+              <label class="label">Promociones</label>
+              <input class="input" type="number" min="0" v-model.number="form.targets.promotions" />
+            </div>
+            <div class="column is-half field">
+              <label class="label">Crecimiento de equipo (%)</label>
+              <input class="input" type="number" min="0" v-model.number="form.targets.teamGrowthPercent" />
+            </div>
+          </div>
+
+          <label class="checkbox">
+            <input type="checkbox" v-model="form.enabled" /> Campaña visible para los socios
+          </label>
+
+          <p v-if="errorMsg" class="notification is-danger is-light mt-3">{{ errorMsg }}</p>
+          <p v-if="okMsg" class="notification is-success is-light mt-3">{{ okMsg }}</p>
+
+          <button class="button is-primary mt-3" type="submit" :class="{ 'is-loading': saving }" :disabled="saving">
+            Guardar cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </Layout>
+</template>
+
+<script>
+import Layout from "@/views/Layout";
+import api from "@/api";
+import lib from "@/lib";
+
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+export default {
+  components: { Layout },
+  data() {
+    return {
+      loading: true,
+      saving: false,
+      file: null,
+      localPreview: "",
+      status: "",
+      errorMsg: "",
+      okMsg: "",
+      form: {
+        title: "",
+        description: "",
+        banner: "",
+        startDate: "",
+        endDate: "",
+        enabled: true,
+        targets: { activation: 160, products: 18, promotions: 3, teamGrowthPercent: 20 },
+      },
+    };
+  },
+  computed: {
+    previewStyle() {
+      const src = this.localPreview || this.form.banner;
+      return src ? { backgroundImage: `url("${src}")` } : {};
+    },
+    periodText() {
+      const { startDate, endDate } = this.form;
+      if (!startDate || !endDate) return "";
+      const [sy, sm, sd] = startDate.split("-").map(Number);
+      const [ey, em, ed] = endDate.split("-").map(Number);
+      if (sy === ey && sm === em) return `Del ${sd} al ${ed} de ${MONTHS[em - 1]} de ${ey}`;
+      return `Del ${sd} de ${MONTHS[sm - 1]} de ${sy} al ${ed} de ${MONTHS[em - 1]} de ${ey}`;
+    },
+    statusLabel() {
+      return { active: "En curso", upcoming: "Próxima", finished: "Finalizada" }[this.status] || "";
+    },
+    statusClass() {
+      return { active: "is-success", upcoming: "is-info", finished: "is-light" }[this.status] || "is-light";
+    },
+  },
+  async created() {
+    await this.load();
+  },
+  methods: {
+    apply(data) {
+      const c = data.campaign;
+      this.status = data.status;
+      this.form = {
+        title: c.title,
+        description: c.description,
+        banner: c.banner,
+        startDate: c.startDate,
+        endDate: c.endDate,
+        enabled: c.enabled !== false,
+        targets: { ...c.targets },
+      };
+    },
+    async load() {
+      this.loading = true;
+      try {
+        const { data } = await api.campaignParacas.GET();
+        if (data.error) this.errorMsg = data.msg || "No se pudo cargar la campaña";
+        else this.apply(data);
+      } catch (e) {
+        this.errorMsg = "No se pudo cargar la campaña";
+      } finally {
+        this.loading = false;
+      }
+    },
+    onFile(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (!f.type.startsWith("image/")) {
+        this.errorMsg = "Selecciona un archivo de imagen";
+        return;
+      }
+      this.file = f;
+      this.localPreview = URL.createObjectURL(f);
+    },
+    async save() {
+      this.errorMsg = "";
+      this.okMsg = "";
+      if (this.form.startDate > this.form.endDate) {
+        this.errorMsg = "La fecha de inicio debe ser anterior o igual a la fecha de fin";
+        return;
+      }
+      this.saving = true;
+      try {
+        const payload = { ...this.form, targets: { ...this.form.targets } };
+        if (this.file) {
+          const url = await lib.upload(this.file, this.file.name, "campaign_banner");
+          if (!url || typeof url !== "string") throw new Error("upload failed");
+          payload.banner = url;
+        }
+        const { data } = await api.campaignParacas.POST(payload);
+        if (data.error) {
+          this.errorMsg = data.msg || "No se pudo guardar";
+          return;
+        }
+        this.apply(data);
+        this.file = null;
+        this.localPreview = "";
+        this.okMsg = "Cambios guardados. Ya se reflejan en la pestaña del socio.";
+      } catch (e) {
+        console.error(e);
+        this.errorMsg = "No se pudo guardar (revisa la imagen o la conexión)";
+      } finally {
+        this.saving = false;
+      }
+    },
+  },
+};
+</script>
+
+<style scoped>
+.cp-admin { padding: 24px; max-width: 1200px; }
+.cp-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+.cp-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+.cp-preview {
+  position: relative; border-radius: 12px; min-height: 200px; background: #0f1621 center/cover no-repeat;
+  display: flex; align-items: center; padding: 20px 28px; overflow: hidden;
+}
+.cp-preview::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,14,22,.9), rgba(10,14,22,0) 70%); }
+.cp-preview-text { position: relative; color: #fff; display: flex; flex-direction: column; gap: 4px; }
+.cp-preview-text strong { font-size: 28px; color: #fff; }
+.cp-preview-text span { font-size: 18px; }
+@media (max-width: 900px) { .cp-grid { grid-template-columns: 1fr; } }
+</style>

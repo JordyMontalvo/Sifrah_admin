@@ -12,6 +12,7 @@ import OfficeCollects from "./views/OfficeCollects.vue";
 import Activations from "./views/Activations.vue";
 // import Promos       from './views/Promos.vue'
 import Banner from "./views/Banner.vue";
+import CampaignParacas from "./views/CampaignParacas.vue";
 import Tree from "./views/Tree.vue";
 import MLMTree from "./views/MLMTree.vue";
 import Stock from "./views/Stock.vue";
@@ -155,6 +156,11 @@ const routes = [
   //   component: Promos,
   //   meta: { requiresAuth: true }
   // },
+  {
+    path: "/campaign-paracas",
+    component: CampaignParacas,
+    meta: { requiresAuth: true },
+  },
   {
     path: "/banner",
     component: Banner,

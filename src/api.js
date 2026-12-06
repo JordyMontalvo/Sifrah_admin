@@ -297,6 +297,15 @@ class AffiliationBanners {
     }
 }
 
+class CampaignParacas {
+    GET() {
+        return axios.get(`/admin/campaign-paracas`);
+    }
+    POST(data) {
+        return axios.post(`/admin/campaign-paracas`, data);
+    }
+}
+
 class RankImages {
     GET() {
         return axios.get(`/admin/rank-images`);
@@ -738,6 +747,7 @@ class Popups {
 
 export default new API({
     university: new University(),
+    campaignParacas: new CampaignParacas(),
     legal: new Legal(),
     popups: new Popups(),
     users: new Users(),

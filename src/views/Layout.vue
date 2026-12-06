@@ -174,6 +174,18 @@
                 <span>Banner</span>
               </a>
 
+              <!-- Campaña Viaja a Paracas -->
+              <a
+                class="navbar-item"
+                href="/campaign-paracas"
+                v-if="accountType === 'admin'"
+              >
+                <span class="icon">
+                  <i class="fas fa-bus"></i>
+                </span>
+                <span>Viaja a Paracas</span>
+              </a>
+
               <!-- Redes sociales -->
               <a
                 class="navbar-item"
