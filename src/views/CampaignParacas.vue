@@ -89,8 +89,9 @@
               <input class="input" type="number" min="0" v-model.number="form.targets.products" />
             </div>
             <div class="column is-half field">
-              <label class="label">Promociones</label>
+              <label class="label">Promociones del mes</label>
               <input class="input" type="number" min="0" v-model.number="form.targets.promotions" />
+              <p class="help">Se exige en las tres tarjetas: Tu primer Plata, Compras personales y Volumen de equipo.</p>
             </div>
             <div class="column is-half field">
               <label class="label">Crecimiento de equipo (%)</label>
@@ -142,7 +143,7 @@ export default {
         startDate: "",
         endDate: "",
         enabled: true,
-        targets: { activation: 160, products: 16, promotions: 3, teamGrowthPercent: 20 },
+        targets: { activation: 160, products: 16, promotions: 2, teamGrowthPercent: 20 },
       },
     };
   },
