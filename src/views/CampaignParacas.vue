@@ -85,8 +85,8 @@
           <h2 class="subtitle is-6 mt-4">Metas</h2>
           <div class="columns is-multiline">
             <div class="column is-half field">
-              <label class="label">Productos adicionales</label>
-              <input class="input" type="number" min="0" v-model.number="form.targets.products" />
+              <label class="label">Puntos acumulados</label>
+              <input class="input" type="number" min="0" v-model.number="form.targets.points" />
             </div>
             <div class="column is-half field">
               <label class="label">Promociones del mes</label>
@@ -143,7 +143,7 @@ export default {
         startDate: "",
         endDate: "",
         enabled: true,
-        targets: { activation: 160, products: 16, promotions: 2, teamGrowthPercent: 20 },
+        targets: { activation: 160, points: 640, promotions: 2, teamGrowthPercent: 20 },
       },
     };
   },
