@@ -85,7 +85,7 @@
           <h2 class="subtitle is-6 mt-4">Metas</h2>
           <div class="columns is-multiline">
             <div class="column is-half field">
-              <label class="label">Puntos acumulados</label>
+              <label class="label">Puntos adicionales</label>
               <input class="input" type="number" min="0" v-model.number="form.targets.points" />
             </div>
             <div class="column is-half field">
