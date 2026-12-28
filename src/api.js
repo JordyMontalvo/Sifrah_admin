@@ -304,6 +304,9 @@ class CampaignParacas {
     POST(data) {
         return axios.post(`/admin/campaign-paracas`, data);
     }
+    qualified() {
+        return axios.get(`/admin/campaign-paracas-qualified`);
+    }
 }
 
 class RankImages {

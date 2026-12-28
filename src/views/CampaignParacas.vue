@@ -9,7 +9,16 @@
         <span class="tag" :class="statusClass">{{ statusLabel }}</span>
       </div>
 
-      <div v-if="loading" class="has-text-centered"><i class="fas fa-spinner fa-spin"></i> Cargando…</div>
+      <div class="tabs">
+        <ul>
+          <li :class="{ 'is-active': tab === 'config' }"><a href="#" @click.prevent="tab = 'config'">Configuración</a></li>
+          <li :class="{ 'is-active': tab === 'qualified' }"><a href="#" @click.prevent="tab = 'qualified'">Calificados</a></li>
+        </ul>
+      </div>
+
+      <CampaignParacasQualified v-if="tab === 'qualified'" />
+
+      <div v-else-if="loading" class="has-text-centered"><i class="fas fa-spinner fa-spin"></i> Cargando…</div>
 
       <form v-else class="cp-grid" @submit.prevent="save">
         <div class="box">
@@ -117,15 +126,17 @@
 
 <script>
 import Layout from "@/views/Layout";
+import CampaignParacasQualified from "@/components/CampaignParacasQualified";
 import api from "@/api";
 import lib from "@/lib";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 export default {
-  components: { Layout },
+  components: { Layout, CampaignParacasQualified },
   data() {
     return {
+      tab: "config",
       loading: true,
       saving: false,
       file: null,
