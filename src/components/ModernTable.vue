@@ -446,7 +446,9 @@ export default {
           return String(value).toLowerCase().includes(query);
         };
         data = data.filter((item) => {
-          return this.visibleColumns.some((column) => {
+          // searchable: columna oculta que igual sirve para buscar
+          return this.columns.some((column) => {
+            if (column.hidden && !column.searchable) return false;
             return valueMatches(item[column.key]);
           });
         });

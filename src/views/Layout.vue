@@ -612,6 +612,12 @@
             </span>
             <span>Packs y costos</span>
           </a>
+          <a class="menu-item" href="/gestion-pedidos/codigos" @click="closeMenu">
+            <span class="icon">
+              <i class="fas fa-barcode"></i>
+            </span>
+            <span>Códigos de pedido</span>
+          </a>
           <a class="menu-item" href="/gestion-pedidos/accesos" @click="closeMenu">
             <span class="icon">
               <i class="fas fa-user-shield"></i>

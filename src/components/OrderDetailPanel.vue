@@ -4,7 +4,7 @@
       <header class="op-head">
         <div>
           <h2 id="op-title">{{ order ? order.order_code || "Sin código" : "Pedido" }}</h2>
-          <p>{{ isFinance ? "Finanzas · Validación de pago" : isDispatch ? "Despachos · Gestión de entrega" : `Detalle de ${kindLabel} · Vista de consulta` }}</p>
+          <p>{{ isFinance ? "Finanzas · Validación de pago" : isDispatch ? "Despachos · Gestión de entrega" : `Detalle de ${kindLabel} · Vista de consulta` }}<template v-if="order && order.order_code_previous"> · Código anterior: {{ order.order_code_previous }}</template></p>
         </div>
         <div class="op-head-actions">
           <button v-if="order && order.order_code" class="op-btn" type="button" @click="$emit('copy', order.order_code)">Copiar</button>

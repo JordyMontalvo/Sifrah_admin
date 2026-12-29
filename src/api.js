@@ -103,6 +103,7 @@ class API {
         savingsRedemptions,
         accounts,
         packsCosts,
+        orderCodes,
         notifications,
         operations,
         university,
@@ -153,6 +154,7 @@ class API {
         this.savingsRedemptions = savingsRedemptions;
         this.accounts = accounts;
         this.packsCosts = packsCosts;
+        this.orderCodes = orderCodes;
         this.notifications = notifications;
         this.operations = operations;
         this.university = university;
@@ -749,6 +751,15 @@ class PacksCosts {
     }
 }
 
+class OrderCodes {
+    GET() {
+        return axios.get(`/admin/order-codes`);
+    }
+    POST(payload) {
+        return axios.post(`/admin/order-codes`, payload);
+    }
+}
+
 class SavingsRedemptions {
     GET({ filter = "all", page = 1, limit = 20, search = "" } = {}) {
         const searchParam = search ? `&search=${encodeURIComponent(search)}` : "";
@@ -848,6 +859,7 @@ export default new API({
     orders: new Orders(),
     accounts: new Accounts(),
     packsCosts: new PacksCosts(),
+    orderCodes: new OrderCodes(),
     operations: new Operations(),
     notifications: new NotificationsAPI(),
 });

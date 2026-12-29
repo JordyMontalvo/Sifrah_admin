@@ -133,7 +133,7 @@
           :total-pages="totalPages"
           :total-items="totalItems"
           :items-per-page="itemsPerPage"
-          search-placeholder="Buscar por nombre, DNI o oficina..."
+          search-placeholder="Buscar por código de pedido, nombre, DNI u oficina…"
           :filters="tableFilters"
           :initial-filters="initialTableFilters"
           @action="handleTableAction"
@@ -148,6 +148,9 @@
               <span>Comprobante</span>
               <span class="comprobante-header__right">Entrega</span>
             </div>
+          </template>
+          <template #cell-order_code="{ row }">
+            <OrderCodeCell :code="row.order_code" />
           </template>
           <template #cell-date="{ row }">
             <div style="display:flex; flex-direction:column; gap:4px;">
@@ -402,6 +405,14 @@
             <div v-if="selectedActivation" class="details-grid">
               <div class="detail-item">
                 <span class="detail-label"
+                  ><i class="fas fa-receipt"></i> Código de pedido:</span
+                >
+                <span class="detail-value"
+                  ><OrderCodeCell :code="selectedActivation.order_code"
+                /></span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-label"
                   ><i class="fas fa-hashtag"></i> ID:</span
                 >
                 <span class="detail-value">{{ selectedActivation.id }}</span>
@@ -651,6 +662,7 @@
 import Layout from "@/views/Layout";
 import DashboardCard from "@/components/DashboardCard";
 import ModernTable from "@/components/ModernTable";
+import OrderCodeCell from "@/components/OrderCodeCell";
 import api from "@/api";
 import { debounce } from "lodash";
 import Swal from "sweetalert2";
@@ -728,6 +740,7 @@ export default {
     Layout,
     DashboardCard,
     ModernTable,
+    OrderCodeCell,
   },
   data() {
     return {
@@ -761,6 +774,18 @@ export default {
           label: "#",
           sortable: true,
           type: "number",
+          hidden: true, // se muestra el código de pedido en su lugar
+        },
+        {
+          key: "order_code",
+          label: "Código de pedido",
+          sortable: true,
+        },
+        {
+          key: "order_code_previous",
+          label: "Código anterior",
+          hidden: true,
+          searchable: true,
         },
         {
           key: "date",
@@ -1197,6 +1222,8 @@ export default {
             this.allActivations.length > 0
               ? this.allActivations.length - globalIndex
               : index + 1,
+          order_code: activation.order_code || "",
+          order_code_previous: activation.order_code_previous || "",
 
           user,
           office,
@@ -1979,6 +2006,7 @@ export default {
 
           // Base de datos común para todas las filas de esta activación
           const baseRow = {
+            "Código de pedido": activation.order_code || "-",
             "#": activation.id || "-",
             Fecha: fecha,
             Usuario: usuario,
@@ -2042,6 +2070,7 @@ export default {
 
         // Ajustar ancho de columnas
         const columnWidths = [
+          { wch: 16 }, // Código de pedido
           { wch: 8 }, // #
           { wch: 12 }, // Fecha
           { wch: 25 }, // Usuario

@@ -61,6 +61,7 @@ import Notifications from "./views/Notifications.vue";
 import OrdersManagement from "./views/OrdersManagement.vue";
 import StaffAccounts from "./views/StaffAccounts.vue";
 import PacksCosts from "./views/PacksCosts.vue";
+import OrderCodes from "./views/OrderCodes.vue";
 import { canOpen, currentAccess, forgetFilters } from "./access";
 // import Reports      from './views/Reports.vue'
 
@@ -354,6 +355,11 @@ const routes = [
     path: "/gestion-pedidos/packs-y-costos",
     component: PacksCosts,
     meta: { requiresAuth: true, title: "Packs y costos" },
+  },
+  {
+    path: "/gestion-pedidos/codigos",
+    component: OrderCodes,
+    meta: { requiresAuth: true, title: "Códigos de pedido" },
   },
   {
     path: "/gestion-pedidos/:area(comercial|finanzas|despachos)",

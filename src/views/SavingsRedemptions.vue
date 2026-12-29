@@ -69,7 +69,7 @@
           :total-pages="totalPages"
           :total-items="totalItems"
           :items-per-page="itemsPerPage"
-          search-placeholder="Buscar por nombre o DNI..."
+          search-placeholder="Buscar por código de pedido, nombre o DNI…"
           :filters="tableFilters"
           :initial-filters="initialTableFilters"
           @item-action="handleItemAction"
@@ -78,6 +78,9 @@
           @page-change="handlePageChange"
           @page-size-change="handlePageSizeChange"
         >
+          <template #cell-order_code="{ row }">
+            <OrderCodeCell :code="row.order_code" />
+          </template>
           <template #cell-date="{ row }">
             <div style="display: flex; flex-direction: column; gap: 4px">
               <span>{{ formatDateTime(row.date) }}</span>
@@ -203,6 +206,7 @@
           </header>
           <section class="modal-card-body" v-if="selected">
             <div class="detail-grid">
+              <p><strong>Código de pedido:</strong> <OrderCodeCell :code="selected.order_code" /></p>
               <p><strong>Usuario:</strong> {{ selected.name }} {{ selected.lastName }}</p>
               <p><strong>DNI:</strong> {{ selected.dni }}</p>
               <p><strong>Fecha:</strong> {{ formatDateTime(selected.date) }}</p>
@@ -280,12 +284,13 @@
 <script>
 import Layout from "@/views/Layout";
 import ModernTable from "@/components/ModernTable";
+import OrderCodeCell from "@/components/OrderCodeCell";
 import DashboardCard from "@/components/DashboardCard";
 import api from "@/api";
 import Swal from "sweetalert2";
 
 export default {
-  components: { Layout, ModernTable, DashboardCard },
+  components: { Layout, ModernTable, OrderCodeCell, DashboardCard },
   data() {
     return {
       tableData: [],
@@ -300,6 +305,7 @@ export default {
       selected: null,
       imageModalUrl: null,
       tableColumns: [
+        { key: "order_code", label: "Código de pedido", sortable: false },
         { key: "date", label: "Fecha", sortable: false },
         { key: "user", label: "Usuario", sortable: false },
         { key: "officeName", label: "Oficina", sortable: false },
