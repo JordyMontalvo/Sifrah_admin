@@ -58,6 +58,10 @@ import SavingsCategories from "./views/SavingsCategories.vue";
 import BlockedEliminated from "./views/BlockedEliminated.vue";
 import AutoHealerLogs from "./views/AutoHealerLogs.vue";
 import Notifications from "./views/Notifications.vue";
+import OrdersManagement from "./views/OrdersManagement.vue";
+import StaffAccounts from "./views/StaffAccounts.vue";
+import PacksCosts from "./views/PacksCosts.vue";
+import { canOpen, currentAccess, forgetFilters } from "./access";
 // import Reports      from './views/Reports.vue'
 
 Vue.use(Router);
@@ -338,6 +342,25 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: "/gestion-pedidos",
+    redirect: "/gestion-pedidos/comercial",
+  },
+  {
+    path: "/gestion-pedidos/accesos",
+    component: StaffAccounts,
+    meta: { requiresAuth: true, title: "Accesos del equipo" },
+  },
+  {
+    path: "/gestion-pedidos/packs-y-costos",
+    component: PacksCosts,
+    meta: { requiresAuth: true, title: "Packs y costos" },
+  },
+  {
+    path: "/gestion-pedidos/:area(comercial|finanzas|despachos)",
+    component: OrdersManagement,
+    meta: { requiresAuth: true, title: "Gestión de pedidos" },
+  },
+  {
     path: "/tienda",
     component: StoreOrders,
     meta: { requiresAuth: true, title: "Tienda" },
@@ -374,6 +397,13 @@ router.beforeEach((to, from, next) => {
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
 
   const session = localStorage.getItem("adminSession");
+
+  if (to.path === "/login" || to.path === "/logout") forgetFilters();
+
+  // Una cuenta de equipo solo abre sus áreas de Gestión de pedidos
+  if (session && !canOpen(to)) {
+    return next({ path: `/gestion-pedidos/${currentAccess().areas[0]}` });
+  }
 
   if (requiresNoAuth && session) {
     next({ path: "/dashboard" });

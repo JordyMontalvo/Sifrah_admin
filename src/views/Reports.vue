@@ -7,7 +7,12 @@
         </div>
       </div>
 
-      <div class="container">
+      <div v-if="viewFilters" class="container">
+        <br />
+        <ViewFilters :filters="viewFilters" />
+        <OrdersAnalytics :filters="viewFilters" />
+      </div>
+      <div v-else class="container">
         <br />
 
         <!-- Filtros principales -->
@@ -272,7 +277,10 @@ import ProductsChart from "@/components/ProductsChart";
 import IncomeChart from "@/components/IncomeChart";
 import AdvancedFilters from "@/components/AdvancedFilters";
 import InteractiveTable from "@/components/InteractiveTable";
+import ViewFilters from "@/components/ViewFilters";
+import OrdersAnalytics from "@/components/OrdersAnalytics";
 import api from "@/api";
+import { viewFilters } from "@/access";
 
 export default {
   components: {
@@ -283,6 +291,8 @@ export default {
     IncomeChart,
     AdvancedFilters,
     InteractiveTable,
+    ViewFilters,
+    OrdersAnalytics,
   },
   data() {
     return {
@@ -391,7 +401,10 @@ export default {
       ],
     };
   },
+  watch: { viewFilters() { this.load(); } },
   computed: {
+    /** Filtros de Gestión de pedidos, si se abrió desde una de sus vistas. */
+    viewFilters() { return this.$route.query.area ? viewFilters(this.$route.query) : null; },
     periodTitle() {
       const titles = {
         day: "Hoy",
@@ -510,6 +523,7 @@ export default {
       this.load();
     },
     async load() {
+      if (this.viewFilters) return; // OrdersAnalytics carga su propio reporte
       this.loading = true;
 
       try {

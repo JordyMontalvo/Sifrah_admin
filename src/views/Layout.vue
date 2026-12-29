@@ -20,7 +20,16 @@
 
         <div class="navbar-menu" :class="{ 'is-active': open }">
           <!-- Main Navigation Items -->
-          <div class="navbar-start">
+          <!-- Cuenta de equipo: solo sus áreas de Gestión de pedidos -->
+          <div v-if="!access.full" class="navbar-start">
+            <div class="nav-row">
+              <a v-for="a in staffAreas" :key="a.key" class="navbar-item" :href="`/gestion-pedidos/${a.key}`">
+                <span class="icon"><i :class="['fas', a.icon]"></i></span>
+                <span>{{ a.label }}</span>
+              </a>
+            </div>
+          </div>
+          <div v-else class="navbar-start">
             <!-- First Row - Main Actions -->
             <div class="nav-row">
               <!-- Dashboard -->
@@ -83,6 +92,21 @@
                   <i class="fas fa-chevron-down"></i>
                 </span>
               </div>
+
+              <!-- Gestión de pedidos (convive con Afiliaciones y Bono Ahorro) -->
+              <a
+                class="navbar-item menu-trigger"
+                href="/gestion-pedidos/comercial"
+                @click.prevent="toggleMenu('orders')"
+              >
+                <span class="icon">
+                  <i class="fas fa-clipboard-list"></i>
+                </span>
+                <span>Gestión de pedidos</span>
+                <span class="icon is-small">
+                  <i class="fas fa-chevron-down"></i>
+                </span>
+              </a>
 
               <!-- Transactions -->
               <a class="navbar-item" href="/trans">
@@ -369,7 +393,7 @@
                 <a
                   class="navbar-item"
                   href="/sessions"
-                  v-if="accountType === 'admin'"
+                  v-if="accountType === 'admin' && access.full"
                   @click="closeSettings"
                 >
                   <span class="icon">
@@ -563,6 +587,39 @@
           </a>
         </div>
 
+        <div v-if="activeMenu === 'orders'" class="menu-items">
+          <a class="menu-item" href="/gestion-pedidos/comercial" @click="closeMenu">
+            <span class="icon">
+              <i class="fas fa-clipboard-list"></i>
+            </span>
+            <span>Comercial</span>
+          </a>
+          <a class="menu-item" href="/gestion-pedidos/finanzas" @click="closeMenu">
+            <span class="icon">
+              <i class="fas fa-coins"></i>
+            </span>
+            <span>Finanzas</span>
+          </a>
+          <a class="menu-item" href="/gestion-pedidos/despachos" @click="closeMenu">
+            <span class="icon">
+              <i class="fas fa-truck"></i>
+            </span>
+            <span>Despachos</span>
+          </a>
+          <a class="menu-item" href="/gestion-pedidos/packs-y-costos" @click="closeMenu">
+            <span class="icon">
+              <i class="fas fa-boxes"></i>
+            </span>
+            <span>Packs y costos</span>
+          </a>
+          <a class="menu-item" href="/gestion-pedidos/accesos" @click="closeMenu">
+            <span class="icon">
+              <i class="fas fa-user-shield"></i>
+            </span>
+            <span>Accesos del equipo</span>
+          </a>
+        </div>
+
         <div v-if="activeMenu === 'tools'" class="menu-items">
           <a class="menu-item" href="/flyers" @click="closeMenu">
             <span class="icon">
@@ -637,6 +694,8 @@
 </template>
 
 <script>
+import { currentAccess } from "@/access";
+
 export default {
   data() {
     return {
@@ -644,9 +703,17 @@ export default {
       showFAB: false,
       activeMenu: null,
       settingsOpen: false,
+      access: currentAccess(),
     };
   },
   computed: {
+    staffAreas() {
+      return [
+        { key: "comercial", label: "Comercial", icon: "fa-clipboard-list" },
+        { key: "finanzas", label: "Finanzas", icon: "fa-coins" },
+        { key: "despachos", label: "Despachos", icon: "fa-truck" },
+      ].filter((a) => this.access.areas.includes(a.key));
+    },
     account() {
       return this.$store.state.account || {};
     },
@@ -699,6 +766,8 @@ export default {
           return "Oficinas";
         case "savings-bonus":
           return "Bono Ahorro";
+        case "orders":
+          return "Gestión de pedidos";
         case "operations":
           return "Compras";
         case "tools":
@@ -712,6 +781,34 @@ export default {
 </script>
 
 <style scoped>
+/* Filas del menú centradas; si no caben, bajan de línea en vez de cortarse */
+@media (min-width: 1024px) {
+  .modern-navbar .navbar-menu,
+  .modern-navbar .navbar-start {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .navbar-start .nav-row {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .modern-navbar .nav-row .navbar-item {
+    margin: 0;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1980px) {
+  .modern-navbar .nav-row .navbar-item {
+    font-size: 0.82rem;
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+  }
+}
+
 /* Modern Navigation Styles */
 .modern-navbar {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);

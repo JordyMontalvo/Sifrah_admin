@@ -13,6 +13,8 @@
             Aquí puedes ver el historial de inconsistencias de puntos que el sistema ha detectado y reparado automáticamente.
           </p>
 
+          <ViewFilters v-if="viewFilters" :filters="viewFilters" />
+          <p v-if="loadError" class="has-text-danger" role="alert">{{ loadError }}</p>
           <table class="table is-fullwidth is-striped">
             <thead>
               <tr>
@@ -31,8 +33,8 @@
                     {{ item.collection === 'activations' ? 'Activación' : 'Afiliación' }}
                   </span>
                 </td>
-                <td><strong>{{ item.target_id }}</strong></td>
-                <td>{{ item.user_id }}</td>
+                <td><strong>{{ item.order_code || item.target_id }}</strong></td>
+                <td>{{ item.user_name || item.user_id }}</td>
                 <td>
                   <div v-if="item.state_before && item.state_after">
                     <span v-if="item.state_before.points !== undefined">
@@ -50,7 +52,7 @@
                 </td>
               </tr>
               <tr v-if="logs.length === 0">
-                <td colspan="5" class="has-text-centered">No hay registros de reparaciones.</td>
+                <td colspan="5" class="has-text-centered">{{ loading ? "Cargando…" : viewFilters ? "El Auto-Sanador no reparó ninguno de estos pedidos." : "No hay registros de reparaciones." }}</td>
               </tr>
             </tbody>
           </table>
@@ -63,23 +65,40 @@
 <script>
 import axios from "axios";
 import Layout from "@/views/Layout.vue";
+import ViewFilters from "@/components/ViewFilters";
+import api from "@/api";
+import { viewFilters } from "@/access";
 
 export default {
   name: "AutoHealerLogs",
-  components: { Layout },
+  components: { Layout, ViewFilters },
   data() {
     return {
       loading: false,
       logs: [],
+      loadError: "",
     };
   },
+  computed: {
+    /** Filtros de Gestión de pedidos, si se abrió desde una de sus vistas. */
+    viewFilters() { return this.$route.query.area ? viewFilters(this.$route.query) : null; },
+  },
+  watch: { viewFilters() { this.fetchLogs(); } },
   created() {
     this.fetchLogs();
   },
   methods: {
     async fetchLogs() {
       this.loading = true;
+      this.loadError = "";
       try {
+        if (this.viewFilters) {
+          this.logs = [];
+          const { data } = await api.orders.healerLogs(this.viewFilters);
+          if (data.error) throw new Error(data.msg);
+          this.logs = data.logs;
+          return;
+        }
         const res = await axios.get("/admin/auto-healer-logs");
         if (res && res.logs) {
           this.logs = res.logs;
@@ -88,6 +107,7 @@ export default {
         }
       } catch (e) {
         console.error("Error fetching auto-healer logs", e);
+        this.loadError = "No se pudieron cargar los registros.";
       } finally {
         this.loading = false;
       }

@@ -34,7 +34,9 @@ axios.interceptors.response.use(
     (r) => r,
     (err) => {
         const status = err && err.response && err.response.status;
-        if (status === 401 || status === 403) {
+        const code = err && err.response && err.response.data && err.response.data.code;
+        // Falta de permiso de una cuenta de equipo: la sesión sigue siendo válida
+        if (status === 401 || (status === 403 && code !== "NO_PERMISSION")) {
             // Limpia sesión local para forzar re-login
             try {
                 localStorage.removeItem("adminSession");
@@ -99,6 +101,8 @@ class API {
         agenda,
         reactivations,
         savingsRedemptions,
+        accounts,
+        packsCosts,
         notifications,
         operations,
         university,
@@ -147,6 +151,8 @@ class API {
         this.agenda = agenda;
         this.reactivations = reactivations;
         this.savingsRedemptions = savingsRedemptions;
+        this.accounts = accounts;
+        this.packsCosts = packsCosts;
         this.notifications = notifications;
         this.operations = operations;
         this.university = university;
@@ -703,6 +709,46 @@ class Reactivations {
     }
 }
 
+// Gestión de pedidos: afiliaciones, recompras, canjes y tienda en una sola vista
+class Orders {
+    GET(params) {
+        return axios.get(`/admin/orders`, { params });
+    }
+    detail(id, kind, area) {
+        return axios.get(`/admin/orders`, { params: { id, kind, area } });
+    }
+    analytics(filters) {
+        return axios.get(`/admin/orders`, { params: { ...filters, report: "analytics" } });
+    }
+    healerLogs(filters) {
+        return axios.get(`/admin/orders`, { params: { ...filters, report: "healer" } });
+    }
+    promotions(params) {
+        return axios.get(`/admin/orders`, { params: { ...params, area: "comercial", report: "promotions" } });
+    }
+    POST(payload) {
+        return axios.post(`/admin/orders`, payload);
+    }
+}
+
+class Accounts {
+    GET() {
+        return axios.get(`/admin/accounts`);
+    }
+    POST(payload) {
+        return axios.post(`/admin/accounts`, payload);
+    }
+}
+
+class PacksCosts {
+    GET() {
+        return axios.get(`/admin/packs-costs`);
+    }
+    POST(payload) {
+        return axios.post(`/admin/packs-costs`, payload);
+    }
+}
+
 class SavingsRedemptions {
     GET({ filter = "all", page = 1, limit = 20, search = "" } = {}) {
         const searchParam = search ? `&search=${encodeURIComponent(search)}` : "";
@@ -799,6 +845,9 @@ export default new API({
     agenda: new Agenda(),
     reactivations: new Reactivations(),
     savingsRedemptions: new SavingsRedemptions(),
+    orders: new Orders(),
+    accounts: new Accounts(),
+    packsCosts: new PacksCosts(),
     operations: new Operations(),
     notifications: new NotificationsAPI(),
 });
