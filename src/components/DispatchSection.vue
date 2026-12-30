@@ -1,6 +1,6 @@
 <template>
   <div>
-    <section class="ds-box is-blue">
+    <section class="ds-box is-data">
       <h3>Datos del despacho</h3>
       <dl class="ds-grid">
         <div><dt>Socio / cliente</dt><dd>{{ order.customer.name }}</dd></div>
@@ -48,15 +48,15 @@
       </form>
     </section>
 
-    <section class="ds-box is-teal">
+    <section class="ds-box is-main">
       <h3>{{ isDelivery ? "Registro de recepción" : "Registro de recojo" }}</h3>
-      <p class="ds-progress"><em :class="'dl-' + order.delivery.state">{{ deliveryLabel(order) }}</em> {{ order.delivery.picked }} de {{ order.delivery.total }} unidades entregadas</p>
+      <p class="ds-progress"><OrderTag :tone="deliveryTone(order)">{{ deliveryLabel(order) }}</OrderTag> {{ order.delivery.picked }} de {{ order.delivery.total }} unidades entregadas</p>
       <div class="ds-table">
         <table>
           <thead><tr><th>Producto</th><th>Pedido</th><th>Entregado</th><th>Pendiente</th><th v-if="canDeliver">Entregar ahora</th></tr></thead>
           <tbody>
             <tr v-for="p in lines" :key="p.key">
-              <td>{{ p.name }}<small v-if="p.pack" class="ds-content">Del pack {{ p.pack }}</small><small v-else-if="p.content.length" class="ds-content">Contiene: {{ p.content.join(" + ") }}</small></td><td>{{ p.quantity }}</td><td>{{ p.picked }}</td><td>{{ p.quantity - p.picked }}</td>
+              <td>{{ p.name }}<small v-if="p.pack" class="ds-content">Del pack {{ p.pack }}</small><small v-else-if="p.content.length" class="ds-content">Contiene: {{ p.content.join(" + ") }}</small></td><td class="is-ordered">{{ p.quantity }}</td><td class="is-picked">{{ p.picked }}</td><td><span :class="p.quantity > p.picked ? 'is-left' : 'is-none'">{{ p.quantity - p.picked }}</span></td>
               <td v-if="canDeliver"><input v-model.number="now[p.key]" type="number" min="0" step="1" :max="p.quantity - p.picked" :disabled="p.picked >= p.quantity || saving" :aria-label="`Entregar ahora: ${p.name}`" /></td>
             </tr>
           </tbody>
@@ -65,9 +65,13 @@
       <p v-if="open && !canDeliver" class="ds-note">Registra primero el envío para poder confirmar lo recibido.</p>
       <template v-if="canDeliver">
         <p v-if="invalid" class="ds-note" role="alert">Usa números enteros que no superen lo pendiente de cada producto.</p>
+        <label v-if="isPartial" class="ds-partial">Motivo de entrega parcial *
+          <textarea v-model.trim="partialReason" maxlength="500" required :disabled="saving" placeholder="Ej.: sin stock de Detox en la sucursal"></textarea>
+          <small>Quedarán {{ left }} {{ left === 1 ? "unidad pendiente" : "unidades pendientes" }}. El motivo se guarda en el historial.</small>
+        </label>
         <div class="ds-actions">
           <button type="button" :disabled="saving" @click="fillAll">Marcar todas las pendientes</button>
-          <button class="is-primary" type="button" :disabled="saving || invalid || !units" @click="deliver">{{ saving ? "Guardando…" : "Registrar entrega" }}</button>
+          <button class="is-primary" type="button" :disabled="saving || invalid || !units || (isPartial && !partialReason)" @click="deliver">{{ saving ? "Guardando…" : "Registrar entrega" }}</button>
         </div>
       </template>
       <p v-if="order.delivery.state === 'complete'" class="ds-done">Entrega completada. Las fechas, los responsables y las cantidades registradas están en el historial.</p>
@@ -76,10 +80,12 @@
 </template>
 
 <script>
-import { deliveryLabel, phone } from "@/orders-format";
+import OrderTag from "@/components/OrderTag";
+import { deliveryLabel, deliveryTone, phone } from "@/orders-format";
 
 export default {
   name: "DispatchSection",
+  components: { OrderTag },
   props: {
     order: { type: Object, required: true },
     kindLabel: { type: String, required: true },
@@ -88,7 +94,7 @@ export default {
     saving: { type: Boolean, default: false },
   },
   data() {
-    return { changing: false, office: "", reason: "", operator: "", tracking: "", now: {} };
+    return { changing: false, office: "", reason: "", operator: "", tracking: "", now: {}, partialReason: "" };
   },
   computed: {
     info() { return this.order.delivery_info || {}; },
@@ -116,16 +122,20 @@ export default {
       });
     },
     units() { return this.lines.reduce((sum, p) => sum + (Number(this.now[p.key]) || 0), 0); },
+    left() { return this.order.delivery.total - this.order.delivery.picked - this.units; },
+    /** El motivo solo se pide si con esta entrega aún quedan unidades. */
+    isPartial() { return !this.invalid && this.units > 0 && this.left > 0; },
   },
   watch: {
     order: { immediate: true, handler: "reset" },
   },
   methods: {
-    deliveryLabel, phone,
+    deliveryLabel, deliveryTone, phone,
     reset() {
       this.changing = false;
       this.office = "";
       this.reason = "";
+      this.partialReason = "";
       this.operator = (this.order.shipment && this.order.shipment.operator) || "";
       this.tracking = (this.order.shipment && this.order.shipment.tracking) || "";
       this.now = this.lines.reduce((all, p) => ({ ...all, [p.key]: 0 }), {});
@@ -137,7 +147,8 @@ export default {
       const items = this.lines
         .filter((p) => this.now[p.key] > 0)
         .map((p) => ({ index: p.index, part: p.part, id: p.id, quantity: this.now[p.key] }));
-      this.$emit("run", { action: "register_delivery", items, rev: this.order.dispatch_rev }, "Entrega registrada");
+      const reason = this.isPartial ? this.partialReason : "";
+      this.$emit("run", { action: "register_delivery", items, reason, rev: this.order.dispatch_rev }, "Entrega registrada");
     },
   },
 };
@@ -147,7 +158,12 @@ export default {
 .ds-box { border: 1px solid #e8ebf3; border-radius: 12px; padding: 0 20px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(23, 33, 58, 0.04); }
 .ds-box h3 { margin: 0 -20px 16px; padding: 12px 20px 12px 17px; font-size: 0.95rem; font-weight: 600; border-left: 3px solid; border-radius: 11px 11px 0 0; }
 .is-blue h3 { background: #f4f8fd; color: #2f5f96; border-color: #8bb4d6; }
-.is-teal h3 { background: #f3faf8; color: #1d6f60; border-color: #6bb8a9; }
+.is-data { background: #f8fafc; box-shadow: none; padding-bottom: 14px; }
+.is-data h3 { margin-bottom: 10px; padding-top: 9px; padding-bottom: 9px; background: #f3f6fa; color: #55617a; border-color: #c3ccda; font-size: 0.86rem; }
+.is-data .ds-grid { grid-template-columns: repeat(3, 1fr); gap: 10px 20px; }
+.is-data .ds-grid dd { font-size: 0.87rem; }
+.is-main { border: 2px solid #087c4d; box-shadow: 0 4px 14px rgba(8, 124, 77, 0.12); }
+.is-main h3 { background: #087c4d; color: #fff; border-left: 0; border-radius: 8px 8px 0 0; font-size: 1.08rem; font-weight: 700; }
 .ds-grid, .ds-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
 .ds-grid dt { margin-bottom: 2px; font-size: 0.78rem; color: #64708a; }
 .ds-grid dd { font-size: 0.93rem; font-weight: 600; overflow-wrap: anywhere; }
@@ -165,19 +181,24 @@ export default {
 .ds-note { margin-top: 16px; padding: 12px 16px; font-size: 0.85rem; border: 1px solid #f2dcb0; border-radius: 10px; background: #fffaf0; color: #6b4600; }
 .ds-done { margin-top: 12px; font-size: 0.85rem; color: #11694a; }
 .ds-progress { font-size: 0.9rem; margin-bottom: 12px; }
-.ds-progress em { display: inline-block; font-style: normal; font-size: 0.77rem; font-weight: 600; line-height: 1.5; border-radius: 999px; padding: 2px 10px; background: #f0f2f7; color: #55617a; margin-right: 6px; background: #fff3de; color: #865200; }
-.ds-progress em.dl-complete { background: #e6f6ee; color: #11694a; }
-.ds-progress em.dl-transit { background: #e2effb; color: #235a8c; }
-.ds-progress em.dl-unavailable { background: #eceff5; color: #4b5a72; }
+.ds-progress em { margin-right: 6px; }
+.is-ordered { font-weight: 700; }
+.is-picked { font-weight: 700; color: #087c4d; }
+.is-left { display: inline-block; min-width: 34px; padding: 3px 10px; border-radius: 6px; background: #f5c338; color: #192538; font-weight: 700; text-align: center; }
+.is-none { color: #75809a; }
+.ds-partial { display: grid; gap: 6px; margin-top: 16px; padding: 14px 16px; border: 1px solid #f6c86a; border-radius: 10px; background: #fff8e8; font-size: 0.87rem; font-weight: 700; color: #b45309; }
+.ds-partial textarea { width: 100%; min-height: 64px; border: 1px solid #e3b75c; border-radius: 8px; padding: 9px 12px; font: inherit; font-weight: 400; color: #26314b; background: #fff; }
+.ds-partial textarea:focus { outline: 3px solid #fbe3ad; border-color: #b45309; }
+.ds-partial small { font-weight: 400; color: #6b4600; }
 .ds-table { overflow-x: auto; }
 .ds-table table { width: 100%; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
 .ds-table th, .ds-table td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #eff1f7; vertical-align: middle; }
-.ds-table th { color: #64708a; background: #fafbfe; font-size: 0.76rem; font-weight: 600; }
+.ds-table th { color: #1d6f60; background: #eef8f3; font-size: 0.76rem; font-weight: 600; }
 .ds-table th:not(:first-child), .ds-table td:not(:first-child) { text-align: right; }
 .ds-table input { text-align: right; }
 .ds-form input:focus, .ds-form select:focus, .ds-table input:focus { outline: 3px solid #e6e1f9; border-color: #8f80d8; }
 .ds-content { display: block; color: #64708a; }
 .ds-table input { width: 84px; border: 1px solid #dce1ec; border-radius: 8px; padding: 7px 10px; font: inherit; }
 .ds-table input:disabled { background: #f4f6fa; color: #75809a; }
-@media (max-width: 760px) { .ds-form { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .ds-form, .is-data .ds-grid { grid-template-columns: 1fr; } }
 </style>

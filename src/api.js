@@ -725,6 +725,9 @@ class Orders {
     healerLogs(filters) {
         return axios.get(`/admin/orders`, { params: { ...filters, report: "healer" } });
     }
+    promotionSales(params) {
+        return axios.get(`/admin/orders`, { params: { ...params, area: "comercial", report: "promotion_sales" } });
+    }
     promotions(params) {
         return axios.get(`/admin/orders`, { params: { ...params, area: "comercial", report: "promotions" } });
     }

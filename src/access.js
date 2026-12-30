@@ -16,6 +16,7 @@ export function currentAccess() {
 /** Páginas que puede abrir una cuenta de equipo. */
 export function canOpen(route, access = currentAccess()) {
   if (access.full || route.path === "/logout" || route.path === "/change-password" || route.path === "/login") return true;
+  if (route.path === "/catalogo/historial-promociones") return access.areas.includes("comercial");
   const area = route.params.area || route.query.area;
   if (route.path === "/reports" || route.path === "/auto-healer-logs" || route.params.area) return access.areas.includes(area);
   return false;

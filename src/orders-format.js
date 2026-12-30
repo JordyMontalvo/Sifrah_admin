@@ -2,7 +2,7 @@
 
 export const KINDS = {
   affiliation: "Afiliación",
-  activation: "Recompra",
+  activation: "Recompra / Activación",
   savings: "Canje",
   store: "Tienda externa",
 };
@@ -52,15 +52,62 @@ export const deliveryLabel = (order) => {
   }[order.delivery.state];
 };
 
-export const modeLabel = (mode) =>
-  ({
-    external: "Sin saldo (solo voucher/banco)",
-    mixed: "Mixto (saldo + pago externo)",
+/** Colores de OrderTag según el estado. */
+export const statusTone = (s) =>
+  ({ pending: "yellow", approved: "green", rejected: "red", cancelled: "red" }[s] || "neutral");
+
+export const deliveryTone = (order) => {
+  // Sin liberar: neutro si el pago está pendiente; rojo si el pedido ya no procede
+  if (order.delivery.state === "unavailable") return ["cancelled", "rejected"].includes(order.status) ? "red" : "neutral";
+  return { pending: "yellow", transit: "blue", partial: "orange", complete: "green" }[order.delivery.state];
+};
+
+export const sponsorTone = (s) => ({ affiliated: "green", pending: "yellow", none: "red" }[s] || "neutral");
+
+/** Nombre de los medios externos del pedido: «Yape» o «Yape + Tarjeta». */
+export const externalNames = (order) => {
+  const names = [...new Set(order.payment.parts.map((p) => p.channel))];
+  return names.length ? names.join(" + ") : order.channel;
+};
+
+/** Cómo se pagó, con el nombre real del medio. */
+export const paymentTitle = (order) => {
+  const { mode, parts } = order.payment;
+  if (mode === "external") return new Set(parts.map((p) => p.channel)).size > 1 ? "Pago mixto" : externalNames(order);
+  return {
+    mixed: "Pago mixto",
     balance: "Solo saldo",
     bonus: "Solo Bono Ahorro",
     bonus_mixed: "Bono Ahorro + pago externo",
     unknown: "Histórico sin detalle de saldo",
-  }[mode] || mode);
+  }[mode] || mode;
+};
+
+export const paymentTone = (order) => {
+  const title = paymentTitle(order);
+  return { "Solo saldo": "slate", "Pago mixto": "blue", "Bono Ahorro + pago externo": "blue", Efectivo: "green", "Histórico sin detalle de saldo": "neutral" }[title] || "purple";
+};
+
+/** Desglose del pago, una línea por medio. */
+export const paymentLines = (order) => {
+  const { mode, balance, bonus, external, parts, received } = order.payment;
+  if (mode === "unknown") return [`${order.channel}: importe sin registrar`];
+  const own = [
+    balance > 0 && `${mode === "balance" ? "Saldo aplicado" : "Saldo"}: ${money(balance)}`,
+    bonus > 0 && `${mode === "bonus" ? "Bono Ahorro aplicado" : "Bono Ahorro"}: ${money(bonus)}`,
+  ].filter(Boolean);
+  if (!(external > 0)) return [...own, "Ingreso externo: S/ 0.00"];
+  const lines = [...own, ...parts.map((p) => `${p.channel}: ${money(p.amount)}`)];
+  if (lines.length > 1) lines.push(`Total: ${money(balance + bonus + received)}`);
+  if (mode === "external") lines.push("Sin saldo aplicado");
+  return lines;
+};
+
+/** Años de registro para los filtros, del actual a 2024. */
+export const registrationYears = () => {
+  const now = new Date().getFullYear();
+  return Array.from({ length: now - 2023 }, (_, i) => String(now - i));
+};
 
 export function downloadCsv(name, head, rows) {
   const cell = (v) => {

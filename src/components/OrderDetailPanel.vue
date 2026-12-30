@@ -18,8 +18,8 @@
       <template v-if="order">
         <div class="op-summary">
           <div class="op-card is-purple"><span>Total pedido</span><strong>{{ money(order.total) }}</strong></div>
-          <div class="op-card is-green"><span>Pago</span><em :class="['op-tag', 'st-' + order.status]">{{ statusLabel(order.status) }}</em></div>
-          <div class="op-card is-blue"><span>Entrega</span><em :class="['op-tag', 'dl-' + order.delivery.state]">{{ deliveryLabel(order) }}</em></div>
+          <div class="op-card is-green"><span>Pago</span><OrderTag :tone="statusTone(order.status)">{{ statusLabel(order.status) }}</OrderTag></div>
+          <div class="op-card is-blue"><span>Entrega</span><OrderTag :tone="deliveryTone(order)">{{ deliveryLabel(order) }}</OrderTag></div>
         </div>
 
         <nav v-if="isCommercial" class="op-tabs" aria-label="Secciones del pedido">
@@ -33,7 +33,12 @@
         <div v-if="isFinance" class="op-split">
           <section class="op-evidence">
             <h3>Comprobante / evidencia</h3>
-            <p v-if="order.vouchers.length === 1 && hasExternal" class="op-chip">{{ order.channel }} · {{ amount(order.payment.external) }}</p>
+            <div v-if="!hasExternal" class="op-covered">
+              <h4>Sin comprobante externo</h4>
+              <p>{{ isPending ? coveredPending : coveredText }}</p>
+              <OrderTag tone="green">Sin ingreso externo</OrderTag>
+            </div>
+            <p v-else-if="order.vouchers.length === 1" class="op-chip">{{ order.channel }} · {{ amount(order.payment.external) }}</p>
             <div v-if="order.vouchers.length > 1" class="op-voucher-tabs">
               <button v-for="v in order.vouchers" :key="v.index" type="button" :class="{ active: voucherIndex === v.index }" @click="selectVoucher(v.index)">Comprobante {{ v.index }}</button>
             </div>
@@ -43,7 +48,7 @@
               <button v-if="!imageFailed" class="op-btn" type="button" @click="zoom = true">Ampliar comprobante</button>
               <a v-if="imageFailed" class="op-link" :href="voucherUrl" target="_blank" rel="noopener noreferrer">Abrir en otra pestaña</a>
             </template>
-            <p v-else class="op-empty">{{ hasExternal ? "Este pedido no tiene un comprobante adjunto." : "No requiere comprobante: no hay pago externo." }}</p>
+            <p v-else-if="hasExternal" class="op-empty">Este pedido no tiene un comprobante adjunto.</p>
             <small v-if="hasExternal">El comprobante no prueba por sí solo el ingreso. Verifica el movimiento, el destino y el importe.</small>
           </section>
 
@@ -58,18 +63,27 @@
                 <div><dt>Total del pedido</dt><dd>{{ money(order.total) }}</dd></div>
                 <div><dt>Saldo aplicado</dt><dd>{{ amount(order.payment.balance) }}</dd></div>
                 <div><dt>Bono Ahorro aplicado</dt><dd>{{ amount(order.payment.bonus) }}</dd></div>
-                <div><dt>{{ hasExternal ? externalLabel : "Pago externo" }}</dt><dd>{{ amount(order.payment.external) }}</dd></div>
-                <div><dt>Modalidad</dt><dd>{{ modeLabel(order.payment.mode) }}</dd></div>
-                <div><dt>Estado</dt><dd><em :class="['op-tag', 'st-' + order.status]">{{ statusLabel(order.status) }}</em></dd></div>
-                <div v-if="order.sponsor"><dt>Patrocinador</dt><dd>{{ order.sponsor.name }}<small v-if="order.sponsor.dni">DNI: {{ order.sponsor.dni }}</small><em :class="['op-tag', 'sp-' + order.sponsor.status]">{{ order.sponsor.label }}</em></dd></div>
+                <div><dt>Medio de pago</dt><dd><OrderTag :tone="paymentTone(order)">{{ paymentTitle(order) }}</OrderTag></dd></div>
+                <div><dt>Estado</dt><dd><OrderTag :tone="statusTone(order.status)">{{ statusLabel(order.status) }}</OrderTag></dd></div>
+                <div v-if="order.kind === 'affiliation' && order.sponsor"><dt>Patrocinador</dt><dd>{{ order.sponsor.name }}<small v-if="order.sponsor.dni">DNI: {{ order.sponsor.dni }}</small><OrderTag :tone="sponsorTone(order.sponsor.status)">{{ order.sponsor.label }}</OrderTag></dd></div>
                 <div v-if="order.seller"><dt>Vendido por</dt><dd>{{ order.seller.name || "—" }}</dd></div>
               </dl>
+              <div v-if="hasExternal" class="op-amount">
+                <span>{{ externalLabel }}</span>
+                <strong>{{ amount(order.payment.external) }}</strong>
+                <small v-if="order.payment.exceptional">Recibido: {{ money(order.payment.received) }}</small>
+              </div>
+              <div v-else class="op-amount is-none">
+                <span>Sin ingreso externo</span>
+                <strong>{{ money(0) }}</strong>
+                <small>Validación del {{ coveredName }}, sin voucher.</small>
+              </div>
             </section>
 
             <section v-if="hasExternal" class="op-section is-amber">
               <h3>Datos declarados del pago seleccionado</h3>
               <dl v-if="!correcting" class="op-grid">
-                <div><dt>Canal declarado</dt><dd>{{ order.channel }}</dd></div>
+                <div><dt>Medio declarado</dt><dd>{{ order.channel }}</dd></div>
                 <div><dt>Número de operación</dt><dd>{{ (voucher && voucher.number) || "—" }}</dd></div>
                 <div><dt>Importe declarado</dt><dd>{{ order.vouchers.length > 1 ? `${amount(order.payment.external)} entre ${order.vouchers.length} comprobantes` : amount(order.payment.external) }}</dd></div>
                 <div v-if="order.voucher_date"><dt>Fecha declarada</dt><dd>{{ order.voucher_date }}</dd></div>
@@ -100,13 +114,27 @@
           <span v-for="d in order.duplicates" :key="d.kind + d.id">N° {{ d.number }} también figura en {{ d.order_code || "un pedido sin código" }} ({{ kinds[d.kind] }}, {{ statusLabel(d.status) }}, {{ dateTime(d.date) }}).</span>
         </div>
 
+        <PaymentExceptions
+          v-if="isFinance && order.payment.external > 0 && (isPending || order.payment.exceptional)"
+          :key="order.kind + order.id"
+          :order="order"
+          :editable="isPending"
+          :channels="channels"
+          :offices="offices"
+          :saving="saving"
+          @run="run"
+        />
+
         <section v-if="isFinance && isPending" class="op-section is-green">
-          <h3>{{ hasExternal ? "Validación del pago" : "Confirmación del pedido" }}</h3>
+          <h3>{{ hasExternal ? "Validación del pago" : `Validación del ${coveredName}` }}</h3>
+          <p v-if="!hasExternal" class="op-check">{{ coveredPending }}</p>
+          <p v-if="order.payment.missing > 0" class="op-alert is-red"><strong>No se puede aprobar: faltan {{ money(order.payment.missing) }}</strong><span>Registra el pago complementario en «Casos excepcionales».</span></p>
+          <p v-if="order.payment.excess > 0" class="op-alert is-amber"><strong>Excedente de {{ money(order.payment.excess) }} por regularizar</strong><span>Puedes aprobar el pedido por su total. El excedente no suma venta, puntos ni saldo.</span></p>
           <p v-if="hasExternal" class="op-check">Antes de aprobar, coteja los datos de cada comprobante y confirma el movimiento real, el importe y la cuenta de destino.</p>
           <p v-if="order.payment.mode === 'unknown'" class="op-alert is-amber">Este pedido usó saldo, pero no quedó guardado cuánto. Revísalo antes de aprobar.</p>
           <div v-if="step === 'approve'">
             <p class="op-alert is-amber"><strong>Confirmar aprobación</strong>
-              <span>{{ hasExternal ? "Al confirmar, declaras que has verificado todos los ingresos externos, los importes y la cuenta de destino." : "Este pedido se cubre sin dinero externo." }} El pedido será liberado para despacho.</span>
+              <span>{{ hasExternal ? "Al confirmar, declaras que has verificado todos los ingresos externos, los importes y la cuenta de destino." : `Al confirmar, declaras que has verificado el ${coveredName} aplicado. No hay dinero externo.` }} El pedido será liberado para despacho.</span>
             </p>
             <div class="op-actions">
               <button class="op-btn" type="button" :disabled="saving" @click="step = ''">Cancelar</button>
@@ -128,8 +156,8 @@
             </div>
           </form>
           <div v-else class="op-actions">
-            <button class="op-btn is-red" type="button" :disabled="correcting" @click="step = 'reject'">{{ order.kind === "savings" && !hasExternal ? "Rechazar canje" : "Rechazar pago" }}</button>
-            <button class="op-btn is-green" type="button" :disabled="correcting" @click="step = 'approve'">{{ order.kind === "savings" && !hasExternal ? "Aprobar canje" : "Aprobar pago" }}</button>
+            <button class="op-btn is-red" type="button" :disabled="correcting" @click="step = 'reject'">{{ reviewVerb("Rechazar") }}</button>
+            <button class="op-btn is-green" type="button" :disabled="correcting || order.payment.missing > 0" @click="step = 'approve'">{{ reviewVerb("Aprobar") }}</button>
           </div>
         </section>
 
@@ -141,7 +169,7 @@
           <dl class="op-grid">
             <div><dt>Socio / cliente</dt><dd>{{ order.customer.name }}<small v-if="order.customer.dni">DNI: {{ order.customer.dni }}</small><small v-if="order.customer.phone">Cel. {{ phone(order.customer.phone) }}</small></dd></div>
             <div v-if="order.seller"><dt>Vendido por</dt><dd>{{ order.seller.name || "—" }}<small v-if="order.seller.dni">DNI: {{ order.seller.dni }}</small></dd></div>
-            <div v-else><dt>Patrocinador</dt><dd v-if="order.sponsor"><em :class="['op-tag', 'sp-' + order.sponsor.status]">{{ order.sponsor.status === "affiliated" ? "" : "! " }}{{ order.sponsor.label }}</em><span class="op-name">{{ order.sponsor.name }}</span><small v-if="order.sponsor.dni">DNI: {{ order.sponsor.dni }}</small></dd><dd v-else>—</dd></div>
+            <div v-else><dt>Patrocinador</dt><dd v-if="order.sponsor"><OrderTag :tone="sponsorTone(order.sponsor.status)">{{ order.sponsor.label }}</OrderTag><span class="op-name">{{ order.sponsor.name }}</span><small v-if="order.sponsor.dni">DNI: {{ order.sponsor.dni }}</small></dd><dd v-else>—</dd></div>
             <div><dt>Tipo y plan</dt><dd>{{ kindLabel }}{{ order.plan ? ` · ${order.plan}` : "" }}</dd></div>
             <div><dt>Fecha de registro</dt><dd>{{ dateTime(order.date) }}</dd></div>
             <div><dt>Periodo comercial</dt><dd>{{ periodName(order.period_label) }}</dd></div>
@@ -190,27 +218,29 @@
             <div v-if="order.office_name || order.delivery.method !== 'delivery'"><dt>Sede de origen / recojo</dt><dd>{{ order.office_name || "Sin sede" }}</dd></div>
             <div v-if="address"><dt>Dirección</dt><dd>{{ address }}</dd></div>
           </dl>
-          <p class="op-dispatch"><em :class="['op-tag', 'dl-' + order.delivery.state]">{{ deliveryLabel(order) }}</em><span v-if="order.delivery.state !== 'unavailable'">{{ order.delivery.picked }} de {{ order.delivery.total }} unidades entregadas</span></p>
+          <p class="op-dispatch"><OrderTag :tone="deliveryTone(order)">{{ deliveryLabel(order) }}</OrderTag><span v-if="order.delivery.state !== 'unavailable'">{{ order.delivery.picked }} de {{ order.delivery.total }} unidades entregadas</span></p>
         </section>
 
         <!-- PAGO Y DOCUMENTOS -->
         <section v-if="tab === 'payment' && isCommercial" class="op-section is-indigo">
           <h3>Pago y documentos</h3>
           <dl class="op-inline">
-            <div><dt>Modalidad de pago</dt><dd>{{ modeLabel(order.payment.mode) }}</dd></div>
-            <div><dt>Estado de pago</dt><dd><em :class="['op-tag', 'st-' + order.status]">{{ paymentStatus }}</em></dd></div>
+            <div><dt>Medio de pago</dt><dd><OrderTag :tone="paymentTone(order)">{{ paymentTitle(order) }}</OrderTag></dd></div>
+            <div><dt>Estado de pago</dt><dd><OrderTag :tone="statusTone(order.status)">{{ statusLabel(order.status) }}</OrderTag></dd></div>
           </dl>
+          <p class="op-check">Comprobante: {{ voucherText }} · Saldo aplicado: {{ amount(order.payment.balance) }}</p>
           <dl class="op-amounts">
             <div class="is-total"><dt>Total del pedido</dt><dd>{{ money(order.total) }}</dd></div>
             <div v-if="order.payment.balance > 0 || order.payment.mode === 'unknown'"><dt>Saldo aplicado</dt><dd>{{ amount(order.payment.balance) }}</dd></div>
             <div v-if="order.payment.bonus > 0"><dt>Bono Ahorro aplicado</dt><dd>{{ money(order.payment.bonus) }}</dd></div>
             <div v-if="hasExternal" class="is-external"><dt>{{ externalLabel }}</dt><dd>{{ amount(order.payment.external) }}</dd></div>
           </dl>
-          <h4>Detalle por medio de pago</h4>
+          <h4>Datos del pago</h4>
           <ul class="op-methods">
             <template v-if="hasExternal">
-              <li v-for="v in order.vouchers" :key="v.index"><strong>{{ order.channel }}</strong><span>N° operación: {{ v.number || "no registrado" }}</span><span v-if="order.vouchers.length === 1">{{ amount(order.payment.external) }}</span></li>
-              <li v-if="!order.vouchers.length"><strong>{{ order.channel }}</strong><span>Sin N° de operación</span><span>{{ amount(order.payment.external) }}</span></li>
+              <li v-for="v in order.vouchers" :key="v.index"><strong>{{ order.channel }}</strong><span>N° operación: {{ v.number || "no registrado" }}</span><span v-if="order.vouchers.length === 1">{{ mainAmount }}</span></li>
+              <li v-if="!order.vouchers.length"><strong>{{ order.channel }}</strong><span>Sin N° de operación</span><span>{{ mainAmount }}</span></li>
+              <li v-for="p in extraPayments" :key="p.id"><strong>{{ p.channel }}</strong><span v-if="p.reference">N° operación: {{ p.reference }}</span><span>{{ money(p.amount) }}</span><span>Pago complementario</span></li>
             </template>
             <li v-else>Sin pago externo: se cubrió con {{ order.payment.mode === "bonus" ? "Bono Ahorro" : "saldo" }}.</li>
           </ul>
@@ -319,11 +349,15 @@
 <script>
 import DispatchSection from "@/components/DispatchSection";
 import api from "@/api";
-import { KINDS, money, dateTime, statusLabel, deliveryLabel, modeLabel, periodName, phone } from "@/orders-format";
+import OrderTag from "@/components/OrderTag";
+import PaymentExceptions from "@/components/PaymentExceptions";
+import {
+  KINDS, money, dateTime, statusLabel, statusTone, deliveryLabel, deliveryTone, sponsorTone, externalNames, paymentTitle, paymentTone, periodName, phone,
+} from "@/orders-format";
 
 export default {
   name: "OrderDetailPanel",
-  components: { DispatchSection },
+  components: { DispatchSection, OrderTag, PaymentExceptions },
   props: {
     id: { type: String, required: true },
     kind: { type: String, required: true },
@@ -407,8 +441,24 @@ export default {
       }[this.order.status] || this.order.status;
     },
     externalLabel() {
-      return { pending: "Externo por validar", approved: "Externo validado" }[this.order.status] || "Pago externo";
+      const name = externalNames(this.order);
+      return { pending: `${name} por validar`, approved: `Pago validado · ${name}` }[this.order.status] || name;
     },
+    extraPayments() { return this.order.payment.parts.filter((p) => p.id); },
+    /** Importe del pago declarado; los complementarios van aparte. */
+    mainAmount() { return this.order.payment.parts.length ? this.amount(this.order.payment.parts[0].amount) : this.amount(0); },
+    voucherText() {
+      const n = this.order.vouchers.filter((v) => v.url).length;
+      if (!this.hasExternal) return "no requiere";
+      return n ? (n === 1 ? "voucher" : `${n} vouchers`) : "sin voucher adjunto";
+    },
+    coveredName() { return this.order.payment.mode === "bonus" ? "Bono Ahorro" : "saldo"; },
+    coveredText() {
+      return this.order.payment.mode === "bonus"
+        ? "Pedido cubierto con Bono Ahorro. No hay dinero externo por validar."
+        : "Pedido cubierto con saldo del socio. No hay voucher por validar.";
+    },
+    coveredPending() { return `${this.coveredText} Verifica el ${this.coveredName} aplicado antes de aprobar.`; },
     /** Tienda externa lo guarda en `proof`; los canjes, en `delivery_info`. */
     proof() {
       const p = this.order.proof || {};
@@ -445,7 +495,11 @@ export default {
     if (this.previousFocus && this.previousFocus.focus) this.previousFocus.focus();
   },
   methods: {
-    money, dateTime, statusLabel, deliveryLabel, modeLabel, periodName, phone,
+    money, dateTime, statusLabel, statusTone, deliveryLabel, deliveryTone, sponsorTone, paymentTitle, paymentTone, periodName, phone,
+    reviewVerb(verb) {
+      if (this.hasExternal) return `${verb} pago`;
+      return `${verb} ${this.order.kind === "savings" ? "canje" : "saldo"}`;
+    },
     amount(value) { return this.order.payment.mode === "unknown" ? "Sin detalle" : money(value); },
     onKey(e) {
       if (e.key !== "Escape") return;
@@ -597,10 +651,14 @@ export default {
 .op-grid dd { font-size: 0.93rem; font-weight: 600; overflow-wrap: anywhere; }
 .op-grid dd small { display: block; font-weight: 400; color: #64708a; }
 .op-tag { display: inline-block; font-style: normal; font-size: 0.77rem; font-weight: 600; line-height: 1.5; border-radius: 999px; padding: 2px 10px; background: #f0f2f7; color: #55617a; }
-.op-tag.st-pending, .op-tag.dl-pending, .op-tag.dl-partial, .op-tag.sp-pending, .op-tag.sp-none { background: #fff3de; color: #865200; }
-.op-tag.st-approved, .op-tag.dl-complete, .op-tag.sp-affiliated { background: #e6f6ee; color: #11694a; }
-.op-tag.st-rejected { background: #fdebee; color: #a61f3c; }
-.op-tag.dl-transit { background: #e2effb; color: #235a8c; }
+.op-amount { margin-top: 18px; padding: 14px 18px; border: 1px solid #d2c9fc; border-left: 5px solid #5740bb; border-radius: 10px; background: #edebff; color: #4a35a8; }
+.op-amount span, .op-amount small { display: block; font-size: 0.86rem; font-weight: 600; }
+.op-amount strong { display: block; color: inherit; font-size: 1.75rem; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.op-amount.is-none { border-color: #d3d9e3; background: #f5f7fa; color: #455a75; }
+.op-amount.is-none small { font-weight: 400; }
+.op-covered { width: 100%; padding: 16px 18px; border: 1px solid #d9e1f0; border-radius: 10px; background: #f3f6fd; }
+.op-covered h4 { font-weight: 700; }
+.op-covered p { margin: 8px 0 12px; font-size: 0.9rem; }
 .op-tag.is-promo { background: #ece8fb; color: #5443b5; }
 .op-alert { border: 1px solid; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 0.87rem; }
 .op-alert.is-amber { background: #fffaf0; border-color: #f2dcb0; color: #6b4600; }

@@ -29,7 +29,7 @@
             <button v-for="t in kindTabs" :key="t.key" type="button" :class="{ active: filters.kind === t.key }" @click="setKind(t.key)">{{ t.label }}</button>
           </nav>
 
-          <PromotionsReport v-if="isPromotions" ref="promotions" :years="years" @open="open" />
+          <PromotionSales v-if="isPromotions" ref="promotions" :years="years" @open="open" />
           <template v-else>
           <div class="om-stats">
             <div v-for="s in statCards" :key="s.label"><i :class="s.icon ? ['fas', s.icon] : 'is-money'" aria-hidden="true">{{ s.icon ? "" : "S/" }}</i><span>{{ s.label }}</span><strong>{{ s.value }}</strong></div>
@@ -68,20 +68,25 @@
             <div class="om-table" :aria-busy="String(loading)">
               <table>
                 <thead>
-                  <tr v-if="isFinance"><th>Código de pedido</th><th>Fecha / periodo</th><th>Socio / tipo</th><th class="om-num">Total pedido</th><th>Composición de pago</th><th>Canal / N° operación</th><th>Revisión</th><th>Estado de pago</th><th>Acciones</th></tr>
+                  <tr v-if="isFinance"><th>Código de pedido</th><th>Fecha / periodo</th><th>Socio / cliente</th><th>Tipo de pedido</th><th class="om-num">Total pedido</th><th>Composición de pago</th><th>Canal / N° operación</th><th>Estado de pago / revisión</th><th>Acciones</th></tr>
                   <tr v-else-if="isDispatch"><th>Código de pedido</th><th>Fecha / periodo</th><th>Usuario</th><th>Sede</th><th>Modalidad</th><th>Productos</th><th class="om-num">Entregados</th><th>Entrega</th><th>Acciones</th></tr>
-                  <tr v-else><th>Código de pedido</th><th>Fecha / periodo</th><th>Usuario</th><th>{{ filters.kind === "store" ? "Vendido por" : "Patrocinador" }}</th><th>Sede</th><th v-if="filters.kind === 'affiliation'">Plan</th><th>Productos</th><th class="om-num">Puntos</th><th class="om-num">Total</th><th v-if="filters.kind === 'savings'">Forma de pago</th><th>Pago</th><th>Entrega</th><th>Acciones</th></tr>
+                  <tr v-else><th>Código de pedido</th><th>Fecha / periodo</th><th>Usuario</th><th v-if="showsSponsor">{{ filters.kind === "store" ? "Vendido por" : "Patrocinador" }}</th><th>Sede</th><th v-if="filters.kind === 'affiliation'">Plan</th><th>Productos</th><th class="om-num">Puntos</th><th class="om-num">Total</th><th v-if="filters.kind === 'savings'">Forma de pago</th><th>Pago</th><th>Entrega</th><th>Acciones</th></tr>
                 </thead>
                 <tbody>
                   <tr v-for="o in orders" :key="o.kind + o.id">
                     <td class="om-code"><button v-if="o.order_code" type="button" :title="`Copiar ${o.order_code}`" @click="copy(o.order_code)">{{ o.order_code }} <i class="far fa-copy"></i></button><span v-else>Sin código</span></td>
                     <td class="om-date">{{ dateTime(o.date) }}<small>{{ periodName(o.period_label) }}</small></td>
-                    <td>{{ o.customer.name }}<small v-if="o.customer.dni">DNI: {{ o.customer.dni }}</small><small v-if="o.customer.phone">Cel. {{ phone(o.customer.phone) }}</small><small v-if="isFinance">{{ kinds[o.kind] }}{{ o.is_upgrade ? " · Upgrade" : "" }}</small></td>
+                    <td class="om-name">{{ o.customer.name }}<small v-if="o.customer.dni">DNI: {{ o.customer.dni }}</small><small v-if="o.customer.phone">Cel. {{ phone(o.customer.phone) }}</small></td>
                     <template v-if="isFinance">
+                      <td class="om-kind">{{ kinds[o.kind] }}<small v-if="o.is_upgrade">Upgrade</small></td>
                       <td class="om-num">{{ money(o.total) }}</td>
-                      <td><strong>{{ modeLabel(o.payment.mode) }}</strong><small v-if="o.payment.balance">Saldo: {{ money(o.payment.balance) }}</small><small v-if="o.payment.bonus">Bono Ahorro: {{ money(o.payment.bonus) }}</small><small v-if="o.payment.external">Externo: {{ money(o.payment.external) }}</small></td>
-                      <td>{{ o.channel }}<small v-for="v in o.vouchers" :key="v.index">{{ v.number ? `N° ${v.number}` : "Sin número" }}{{ o.vouchers.length === 1 && o.payment.external ? ` · ${money(o.payment.external)}` : "" }}</small></td>
-                      <td><em :class="['om-tag', { 'is-reviewed': reviewLabel(o) === 'Revisado' }]">{{ reviewLabel(o) }}</em></td>
+                      <td>
+                        <OrderTag :tone="paymentTone(o)">{{ paymentTitle(o) }}</OrderTag>
+                        <small v-for="line in paymentLines(o)" :key="line">{{ line }}</small>
+                        <small v-if="o.payment.missing > 0" class="om-missing">Faltan {{ money(o.payment.missing) }}</small>
+                        <small v-if="o.payment.excess > 0" class="om-excess">Excedente por regularizar: {{ money(o.payment.excess) }}</small>
+                      </td>
+                      <td class="om-ref">{{ externalNames(o) }}<small v-for="v in o.vouchers" :key="v.index">{{ v.number ? `N° ${v.number}` : "Sin número" }}</small><small v-for="p in extraReferences(o)" :key="p.id">N° {{ p.reference }}</small></td>
                     </template>
                     <template v-else-if="isDispatch">
                       <td>{{ o.office_name || "—" }}</td>
@@ -90,18 +95,20 @@
                       <td class="om-num">{{ o.delivery.picked }} / {{ o.delivery.total }}</td>
                     </template>
                     <template v-else>
-                      <td v-if="o.seller">{{ o.seller.name || "—" }}<small v-if="o.seller.dni">DNI: {{ o.seller.dni }}</small></td>
-                      <td v-else-if="o.sponsor">{{ o.sponsor.name }}<small v-if="o.sponsor.dni">DNI: {{ o.sponsor.dni }}</small><em :class="['om-tag', 'sp-' + o.sponsor.status]">{{ o.sponsor.label }}</em></td>
-                      <td v-else>—</td>
+                      <template v-if="showsSponsor">
+                        <td v-if="o.seller" class="om-name">{{ o.seller.name || "—" }}<small v-if="o.seller.dni">DNI: {{ o.seller.dni }}</small></td>
+                        <td v-else-if="o.sponsor" class="om-name">{{ o.sponsor.name }}<small v-if="o.sponsor.dni">DNI: {{ o.sponsor.dni }}</small><OrderTag :tone="sponsorTone(o.sponsor.status)">{{ o.sponsor.label }}</OrderTag></td>
+                        <td v-else>—</td>
+                      </template>
                       <td>{{ o.office_name || (o.delivery.method === "delivery" ? "Delivery" : "—") }}</td>
                       <td v-if="filters.kind === 'affiliation'">{{ o.plan || "—" }}<small v-if="o.is_upgrade">Upgrade</small></td>
                       <td :title="o.products.map((p) => `${p.name} x${p.quantity}`).join(', ')">{{ o.delivery.total }} {{ o.delivery.total === 1 ? "unidad" : "unidades" }}<small>{{ o.products.length }} {{ o.products.length === 1 ? "producto" : "productos distintos" }}</small></td>
                       <td class="om-num">{{ o.points }} pts</td>
                       <td class="om-num">{{ money(o.total) }}</td>
-                      <td v-if="filters.kind === 'savings'"><em :class="['om-tag', 'pm-' + o.payment.mode]">{{ savingsMode(o.payment.mode) }}</em><small v-if="o.payment.bonus">Bono Ahorro: {{ money(o.payment.bonus) }}</small><small v-if="o.payment.external">{{ o.channel }}: {{ money(o.payment.external) }}</small></td>
+                      <td v-if="filters.kind === 'savings'"><OrderTag :tone="paymentTone(o)">{{ paymentTitle(o) }}</OrderTag><small v-for="line in paymentLines(o)" :key="line">{{ line }}</small></td>
                     </template>
-                    <td v-if="!isDispatch"><em :class="['om-tag', 'st-' + o.status]">{{ statusLabel(o.status) }}</em><small v-if="o.cancel_requested && o.status === 'approved'">Anulación solicitada</small></td>
-                    <td v-if="!isFinance"><em :class="['om-tag', 'dl-' + o.delivery.state]">{{ deliveryLabel(o) }}</em><small v-if="isDispatch && o.cancel_requested">Anulación solicitada</small></td>
+                    <td v-if="!isDispatch"><OrderTag :tone="statusTone(o.status)">{{ statusLabel(o.status) }}</OrderTag><small v-if="isFinance && reviewLabel(o)">{{ reviewLabel(o) }}</small><small v-if="o.cancel_requested && o.status === 'approved'">Anulación solicitada</small></td>
+                    <td v-if="!isFinance"><OrderTag :tone="deliveryTone(o)">{{ deliveryLabel(o) }}</OrderTag><small v-if="isDispatch && o.cancel_requested">Anulación solicitada</small></td>
                     <td><button type="button" class="om-action" :class="actionClass(o)" @click="open(o)">{{ actionLabel(o) }}</button></td>
                   </tr>
                   <tr v-if="!orders.length && !loadError"><td colspan="12" class="om-empty">{{ loading ? "Cargando pedidos…" : "No hay pedidos con estos filtros." }}</td></tr>
@@ -144,17 +151,21 @@
 
 <script>
 import Layout from "@/views/Layout";
-import PromotionsReport from "@/components/PromotionsReport";
+import OrderTag from "@/components/OrderTag";
+import PromotionSales from "@/components/PromotionSales";
 import OrderDetailPanel from "@/components/OrderDetailPanel";
 import api from "@/api";
 import { currentAccess, viewQuery, recallFilters, rememberFilters } from "@/access";
-import { KINDS, money, dateTime, statusLabel, deliveryLabel, modeLabel, periodName, phone, downloadCsv } from "@/orders-format";
+import {
+  KINDS, money, dateTime, statusLabel, statusTone, deliveryLabel, deliveryTone, sponsorTone, externalNames, paymentTitle, paymentTone, paymentLines,
+  periodName, phone, registrationYears, downloadCsv,
+} from "@/orders-format";
 
 const emptyFilters = (kind) => ({ kind, search: "", period: "", year: "", office: "", status: "", channel: "", delivery: "", method: "" });
 
 export default {
   name: "OrdersManagement",
-  components: { Layout, OrderDetailPanel, PromotionsReport },
+  components: { Layout, OrderDetailPanel, OrderTag, PromotionSales },
   data() {
     return {
       kinds: KINDS,
@@ -186,6 +197,8 @@ export default {
       return this.isDispatch && !mine.includes("all") ? this.options.offices.filter((o) => mine.includes(o.id)) : this.options.offices;
     },
     activeFilters() { return Object.keys(this.filters).filter((k) => k !== "kind" && this.filters[k]).length; },
+    /** En Recompras el patrocinador se consulta en «Ver detalle». */
+    showsSponsor() { return this.filters.kind !== "activation"; },
     isPromotions() { return this.filters.kind === "promotions"; },
     kindTabs() {
       const tabs = [
@@ -205,10 +218,7 @@ export default {
     listTitle() {
       return { affiliation: "Lista de afiliaciones", activation: "Lista de recompras / activaciones", savings: "Lista de canjes Bono Ahorro", store: "Lista de tienda externa" }[this.filters.kind];
     },
-    years() {
-      const now = new Date().getFullYear();
-      return Array.from({ length: now - 2023 }, (_, i) => String(now - i));
-    },
+    years: registrationYears,
     statCards() {
       const s = this.stats;
       if (this.isDispatch) {
@@ -258,14 +268,12 @@ export default {
     clearTimeout(this.toastTimer);
   },
   methods: {
-    money, dateTime, statusLabel, deliveryLabel, modeLabel, periodName, phone,
-    savingsMode(mode) {
-      return { bonus: "Solo Bono Ahorro", bonus_mixed: "Mixto: bono + dinero", external: "Solo dinero" }[mode] || modeLabel(mode);
-    },
+    money, dateTime, statusLabel, statusTone, deliveryLabel, deliveryTone, sponsorTone, externalNames, paymentTitle, paymentTone, paymentLines, periodName, phone,
+    extraReferences(o) { return o.payment.parts.filter((p) => p.reference); },
     /** Sale del estado del pago: el sistema no guarda una revisión aparte. */
     reviewLabel(o) {
-      if (o.payment.mode === "bonus" || o.payment.mode === "balance") return "No requiere";
-      return { pending: "Por revisar", approved: "Revisado", rejected: "Revisado" }[o.status] || "—";
+      if (o.payment.mode === "bonus" || o.payment.mode === "balance") return "Sin voucher";
+      return { pending: "Por revisar", approved: "Revisado", rejected: "Revisado" }[o.status] || "";
     },
     /** Las flechas solo aparecen si hay filtros fuera de la vista. */
     async measureFilters() {
@@ -338,7 +346,8 @@ export default {
     },
     actionClass(o) {
       if (this.isDispatch) return `is-${o.delivery.state}-delivery`;
-      return { "is-pending": this.isFinance && o.status === "pending" };
+      if (!this.isFinance) return "is-view";
+      return { "is-pending": o.status === "pending" };
     },
     actionLabel(o) {
       if (this.isDispatch) return { partial: "Continuar entrega", complete: "Ver detalle de entrega" }[o.delivery.state] || "Gestionar despacho";
@@ -387,18 +396,21 @@ export default {
       }
     },
     async download() {
-      if (this.isPromotions) return this.$refs.promotions.download();
       this.exporting = true;
       try {
+        if (this.isPromotions) {
+          await this.$refs.promotions.download();
+          return;
+        }
         const { data } = await api.orders.GET({ ...this.filters, area: this.area, export: 1 });
         if (data.error) throw new Error(data.msg);
-        const head = ["Código", "Tipo", "Fecha", "Periodo", "Cliente", "DNI", "Celular", "Patrocinador / vendedor", "Estado patrocinador", "Sede", "Plan", "Productos", "Puntos", "Total", "Saldo", "Bono Ahorro", "Pago externo", "Canal", "N° operación", "Estado de pago", "Modalidad", "Entrega", "Unidades entregadas", "Unidades total"];
+        const head = ["Código", "Tipo", "Fecha", "Periodo", "Cliente", "DNI", "Celular", "Patrocinador / vendedor", "Estado patrocinador", "Sede", "Plan", "Productos", "Puntos", "Total", "Saldo", "Bono Ahorro", "Pago externo", "Importe recibido", "Por regularizar", "Medio de pago", "N° operación", "Estado de pago", "Modalidad", "Entrega", "Unidades entregadas", "Unidades total"];
         const rows = data.orders.map((o) => [
           o.order_code, KINDS[o.kind], dateTime(o.date), o.period_label, o.customer.name, o.customer.dni, o.customer.phone,
           (o.seller || o.sponsor || {}).name, o.seller ? "" : (o.sponsor || {}).label, o.office_name, o.plan,
           o.products.map((p) => `${p.name} x${p.quantity}`).join("; "), o.points, o.total,
-          ...(o.payment.mode === "unknown" ? ["Sin detalle", "", ""] : [o.payment.balance, o.payment.bonus, o.payment.external]),
-          o.channel, o.vouchers.map((v) => v.number).filter(Boolean).join(" / "), statusLabel(o.status),
+          ...(o.payment.mode === "unknown" ? ["Sin detalle", "", "", "", ""] : [o.payment.balance, o.payment.bonus, o.payment.external, o.payment.received, o.payment.excess]),
+          externalNames(o), [...o.vouchers.map((v) => v.number), ...o.payment.parts.map((p) => p.reference)].filter(Boolean).join(" / "), statusLabel(o.status),
           o.delivery.method === "delivery" ? "Delivery" : "Recojo en sede", deliveryLabel(o), o.delivery.picked, o.delivery.total,
         ]);
         downloadCsv(`pedidos-${this.area}`, head, rows);
@@ -470,6 +482,9 @@ export default {
 .om-table[aria-busy="true"] { opacity: 0.6; }
 .om-table tr > :first-child { padding-left: 20px; }
 .om-table tr > :last-child { padding-right: 20px; }
+/* La acción queda a la vista aunque la tabla se desplace */
+.om-table th:last-child, .om-table td:last-child:not(.om-empty) { position: sticky; right: 0; background: #fff; box-shadow: -6px 0 8px -6px rgba(23, 33, 58, 0.16); }
+.om-table th:last-child { background: #fafbfe; }
 .om-table tbody tr:hover > td { background: #fbfaff; }
 .om-table table { width: 100%; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .om-table th { background: #fafbfe; color: #64708a; font-size: 0.75rem; font-weight: 600; text-align: left; padding: 12px; border-bottom: 1px solid #e8ebf3; }
@@ -478,25 +493,27 @@ export default {
 .om-num, .om-code, .om-date, .om-table small { white-space: nowrap; }
 .om-code button { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #5443b5; cursor: pointer; }
 .om-code span { color: #64708a; }
-.om-tag { display: inline-block; font-style: normal; font-size: 0.75rem; font-weight: 600; line-height: 1.5; border-radius: 999px; padding: 2px 10px; background: #f0f2f7; color: #55617a; white-space: nowrap; }
-.om-tag.st-pending, .om-tag.dl-pending, .om-tag.dl-partial, .om-tag.sp-pending, .om-tag.sp-none { background: #fff3de; color: #865200; }
-.om-tag.is-reviewed, .om-tag.st-approved, .om-tag.dl-complete, .om-tag.sp-affiliated { background: #e6f6ee; color: #11694a; }
-.om-tag.pm-bonus { background: #ece8fb; color: #5443b5; }
-.om-tag.pm-bonus_mixed { background: #e2effb; color: #235a8c; }
-.om-tag.st-rejected { background: #fdebee; color: #a61f3c; }
+.om-name { width: 165px; min-width: 135px; max-width: 190px; overflow-wrap: anywhere; }
+.om-kind { min-width: 85px; }
+.om-ref { min-width: 90px; }
+.om-ref small { max-width: 160px; white-space: normal !important; overflow-wrap: anywhere; }
+.om-table small.om-missing { color: #b91c1c; font-weight: 600; }
+.om-table small.om-excess { color: #b45309; font-weight: 600; }
 .om-action { border: 1px solid #cfe8dc; background: #f1faf6; color: #11694a; border-radius: 8px; padding: 7px 13px; font: inherit; font-size: 0.8rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: filter 0.15s; }
-.om-action.is-pending { background: #fef4e0; border-color: #efd39c; color: #7a4d00; }
-.om-tag.dl-transit { background: #e2effb; color: #235a8c; }
-.om-action.is-pending-delivery, .om-action.is-transit-delivery { background: #6656c4; border-color: #6656c4; color: #fff; }
-.om-action.is-partial-delivery { background: #fef4e0; border-color: #efd39c; color: #7a4d00; }
-.om-action.is-complete-delivery { background: #eef6fc; border-color: #cbdff0; color: #235a8c; }
+.om-action.is-view { background: #5740bb; border-color: #5740bb; color: #fff; }
+.om-action.is-pending { background: #f5c338; border-color: #e0ad1c; color: #192538; }
+.om-action.is-pending-delivery, .om-action.is-transit-delivery { background: #5025af; border-color: #5025af; color: #fff; }
+.om-action.is-partial-delivery { background: #b45309; border-color: #b45309; color: #fff; }
+.om-action.is-complete-delivery { background: #fff; border-color: #1859b8; color: #1859b8; }
 .om-empty { text-align: center; padding: 40px !important; color: #64708a; }
 .om-error { margin: 0 16px 14px; padding: 12px; background: #fdeef0; color: #8d1b34; border-radius: 8px; }
 .om-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1100; background: #2b2d4f; color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; max-width: 90vw; box-shadow: 0 8px 24px rgba(23, 33, 58, 0.2); }
 .om-toast.is-error { background: #a61f3c; }
 @media (max-width: 1500px) {
   .om-table th, .om-table td { padding-left: 8px; padding-right: 8px; }
-  .om-table tr > :first-child { padding-left: 20px; }
+  .om-table tr > :first-child { padding-left: 16px; }
+  .om-table tr > :last-child { padding-right: 12px; }
+  .om-action { padding-left: 10px; padding-right: 10px; }
 }
 @media (max-width: 900px) {
   .om { flex-direction: column; }

@@ -61,6 +61,7 @@ import Notifications from "./views/Notifications.vue";
 import OrdersManagement from "./views/OrdersManagement.vue";
 import StaffAccounts from "./views/StaffAccounts.vue";
 import PacksCosts from "./views/PacksCosts.vue";
+import PromotionHistory from "./views/PromotionHistory.vue";
 import OrderCodes from "./views/OrderCodes.vue";
 import { canOpen, currentAccess, forgetFilters } from "./access";
 // import Reports      from './views/Reports.vue'
@@ -360,6 +361,11 @@ const routes = [
     path: "/gestion-pedidos/codigos",
     component: OrderCodes,
     meta: { requiresAuth: true, title: "Códigos de pedido" },
+  },
+  {
+    path: "/catalogo/historial-promociones",
+    component: PromotionHistory,
+    meta: { requiresAuth: true, title: "Historial de promociones" },
   },
   {
     path: "/gestion-pedidos/:area(comercial|finanzas|despachos)",

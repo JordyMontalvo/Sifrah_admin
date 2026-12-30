@@ -606,6 +606,12 @@
             </span>
             <span>Despachos</span>
           </a>
+          <a class="menu-item" href="/catalogo/historial-promociones" @click="closeMenu">
+            <span class="icon">
+              <i class="fas fa-tags"></i>
+            </span>
+            <span>Historial de promociones</span>
+          </a>
           <a class="menu-item" href="/gestion-pedidos/packs-y-costos" @click="closeMenu">
             <span class="icon">
               <i class="fas fa-boxes"></i>
