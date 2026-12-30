@@ -38,11 +38,14 @@
               <p>{{ isPending ? coveredPending : coveredText }}</p>
               <OrderTag tone="green">Sin ingreso externo</OrderTag>
             </div>
-            <p v-else-if="order.vouchers.length === 1" class="op-chip">{{ order.channel }} · {{ amount(order.payment.external) }}</p>
-            <div v-if="order.vouchers.length > 1" class="op-voucher-tabs">
-              <button v-for="v in order.vouchers" :key="v.index" type="button" :class="{ active: voucherIndex === v.index }" @click="selectVoucher(v.index)">Comprobante {{ v.index }}</button>
+            <p v-else-if="extraVoucher" class="op-chip">{{ extraVoucher.channel }} · {{ money(extraVoucher.amount) }} · Pago complementario</p>
+            <p v-else-if="order.vouchers.length === 1" class="op-chip">{{ order.channel }} · {{ mainAmount }}</p>
+            <div v-if="slides.length > 1" class="op-carousel">
+              <button type="button" aria-label="Comprobante anterior" @click="moveSlide(-1)">‹</button>
+              <span aria-live="polite">Comprobante {{ slide + 1 }} de {{ slides.length }}</span>
+              <button type="button" aria-label="Comprobante siguiente" @click="moveSlide(1)">›</button>
             </div>
-            <template v-if="voucher && voucherUrl">
+            <template v-if="voucherUrl">
               <img v-if="!imageFailed" :src="voucherUrl" alt="Comprobante de pago" @error="imageFailed = true" @click="zoom = true" />
               <p v-else class="op-empty">El comprobante no se puede mostrar como imagen.</p>
               <button v-if="!imageFailed" class="op-btn" type="button" @click="zoom = true">Ampliar comprobante</button>
@@ -83,12 +86,13 @@
             <section v-if="hasExternal" class="op-section is-amber">
               <h3>Datos declarados del pago seleccionado</h3>
               <dl v-if="!correcting" class="op-grid">
-                <div><dt>Medio declarado</dt><dd>{{ order.channel }}</dd></div>
-                <div><dt>Número de operación</dt><dd>{{ (voucher && voucher.number) || "—" }}</dd></div>
-                <div><dt>Importe declarado</dt><dd>{{ order.vouchers.length > 1 ? `${amount(order.payment.external)} entre ${order.vouchers.length} comprobantes` : amount(order.payment.external) }}</dd></div>
-                <div v-if="order.voucher_date"><dt>Fecha declarada</dt><dd>{{ order.voucher_date }}</dd></div>
-                <div v-if="order.transaction_id"><dt>ID de transacción</dt><dd>{{ order.transaction_id }}</dd></div>
-                <div v-if="order.authorization_code"><dt>Autorización</dt><dd>{{ order.authorization_code }}</dd></div>
+                <div><dt>Medio declarado</dt><dd>{{ extraVoucher ? extraVoucher.channel : order.channel }}</dd></div>
+                <div><dt>Número de operación</dt><dd>{{ (extraVoucher ? extraVoucher.reference : voucher && voucher.number) || "—" }}</dd></div>
+                <div v-if="extraVoucher"><dt>Pago complementario</dt><dd>{{ money(extraVoucher.amount) }}</dd></div>
+                <div v-else><dt>Importe declarado</dt><dd>{{ order.vouchers.length > 1 ? `${amount(order.payment.external)} entre ${order.vouchers.length} comprobantes` : amount(order.payment.external) }}</dd></div>
+                <div v-if="!extraVoucher && order.voucher_date"><dt>Fecha declarada</dt><dd>{{ order.voucher_date }}</dd></div>
+                <div v-if="!extraVoucher && order.transaction_id"><dt>ID de transacción</dt><dd>{{ order.transaction_id }}</dd></div>
+                <div v-if="!extraVoucher && order.authorization_code"><dt>Autorización</dt><dd>{{ order.authorization_code }}</dd></div>
               </dl>
               <form v-else class="op-form" @submit.prevent="submitCorrection">
                 <label>Canal
@@ -104,7 +108,7 @@
                   <button class="op-btn is-primary" type="submit" :disabled="saving">Guardar corrección</button>
                 </div>
               </form>
-              <div v-if="isPending && !correcting" class="op-actions"><button class="op-btn is-amber" type="button" @click="startCorrection">Corregir datos</button></div>
+              <div v-if="isPending && !correcting && !extraVoucher" class="op-actions"><button class="op-btn is-amber" type="button" @click="startCorrection">Corregir datos</button></div>
             </section>
           </div>
         </div>
@@ -381,6 +385,7 @@ export default {
         { key: "history", label: "Historial" },
       ],
       voucherIndex: 1,
+      extraVoucherId: "",
       imageFailed: false,
       zoom: false,
       receipt: false,
@@ -401,7 +406,7 @@ export default {
     hasExternal() { return this.order.payment.mode === "unknown" || this.order.payment.external > 0; },
     voucher() { return this.order.vouchers.find((v) => v.index === this.voucherIndex) || null; },
     voucherUrl() {
-      const url = (this.voucher && this.voucher.url) || "";
+      const url = this.extraVoucher ? this.extraVoucher.support : (this.voucher && this.voucher.url) || "";
       return /^https?:\/\//i.test(url) ? url : "";
     },
     hasPacks() { return this.order.delivery_lines.some((l) => l.pack); },
@@ -443,6 +448,20 @@ export default {
     externalLabel() {
       const name = externalNames(this.order);
       return { pending: `${name} por validar`, approved: `Pago validado · ${name}` }[this.order.status] || name;
+    },
+    /** Pagos complementarios con imagen, y el que se está viendo. */
+    extraVouchers() { return this.extraPayments.filter((p) => /^https?:\/\//i.test(p.support || "")); },
+    extraVoucher() { return this.extraVouchers.find((p) => p.id === this.extraVoucherId) || null; },
+    /** Comprobantes del carrusel: los del pedido y luego los complementarios. */
+    slides() {
+      return [
+        ...this.order.vouchers.map((v) => ({ index: v.index, extraId: "" })),
+        ...this.extraVouchers.map((p) => ({ index: this.voucherIndex, extraId: p.id })),
+      ];
+    },
+    slide() {
+      const extraId = this.extraVoucher ? this.extraVoucherId : "";
+      return Math.max(0, this.slides.findIndex((s) => s.extraId === extraId && s.index === this.voucherIndex));
     },
     extraPayments() { return this.order.payment.parts.filter((p) => p.id); },
     /** Importe del pago declarado; los complementarios van aparte. */
@@ -513,10 +532,15 @@ export default {
       this.rejection = { reason: "", detail: "" };
       this.cancelReason = "";
     },
-    selectVoucher(index) {
+    selectVoucher(index, extraId = "") {
       this.voucherIndex = index;
+      this.extraVoucherId = extraId;
       this.imageFailed = false;
       this.correcting = false;
+    },
+    moveSlide(step) {
+      const next = this.slides[(this.slide + step + this.slides.length) % this.slides.length];
+      this.selectVoucher(next.index, next.extraId);
     },
     async load() {
       if (this.order && (this.order.id !== this.id || this.order.kind !== this.kind)) this.order = null;
@@ -625,9 +649,13 @@ export default {
 .op-card.is-purple { border-top-color: #9c8fdd; background: #fdfcff; }
 .op-card.is-green { border-top-color: #6cb99c; background: #fcfffe; }
 .op-card.is-blue { border-top-color: #8bb4d6; background: #fbfdff; }
-.op-tabs, .op-voucher-tabs { display: flex; gap: 4px; flex-wrap: wrap; background: #f8f7fd; border: 1px solid #ebe7f9; border-radius: 10px; padding: 5px; margin-bottom: 20px; }
-.op-tabs button, .op-voucher-tabs button { border: 0; background: none; border-radius: 7px; padding: 8px 15px; font: inherit; font-size: 0.85rem; font-weight: 600; color: #5b6780; cursor: pointer; transition: background 0.15s, color 0.15s; }
-.op-tabs button.active, .op-voucher-tabs button.active { background: #6656c4; color: #fff; }
+.op-carousel { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 14px; font-size: 0.86rem; font-weight: 600; color: #45506a; }
+.op-carousel button { width: 36px; height: 36px; border: 1px solid #cfd6e4; border-radius: 50%; background: #fff; color: #5740bb; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.op-carousel button:hover { background: #f3f0fd; }
+.op-carousel button:focus-visible { outline: 3px solid #a99fe8; outline-offset: 2px; }
+.op-tabs { display: flex; gap: 4px; flex-wrap: wrap; background: #f8f7fd; border: 1px solid #ebe7f9; border-radius: 10px; padding: 5px; margin-bottom: 20px; }
+.op-tabs button { border: 0; background: none; border-radius: 7px; padding: 8px 15px; font: inherit; font-size: 0.85rem; font-weight: 600; color: #5b6780; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.op-tabs button.active { background: #6656c4; color: #fff; }
 .op-split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .op-evidence { background: #f7f9fd; border: 1px solid #e3e9f5; border-radius: 12px; padding: 18px; margin-bottom: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .op-evidence h3 { font-weight: 600; color: #45539b; }

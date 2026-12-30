@@ -62,9 +62,9 @@ export const deliveryTone = (order) => {
 
 export const sponsorTone = (s) => ({ affiliated: "green", pending: "yellow", none: "red" }[s] || "neutral");
 
-/** Nombre de los medios externos del pedido: «Yape» o «Yape + Tarjeta». */
+/** Nombre de los medios externos, uno por pago: «Yape», «Yape + Yape» o «Yape + Tarjeta». */
 export const externalNames = (order) => {
-  const names = [...new Set(order.payment.parts.map((p) => p.channel))];
+  const names = order.payment.parts.map((p) => p.channel);
   return names.length ? names.join(" + ") : order.channel;
 };
 
@@ -82,8 +82,11 @@ export const paymentTitle = (order) => {
 };
 
 export const paymentTone = (order) => {
-  const title = paymentTitle(order);
-  return { "Solo saldo": "slate", "Pago mixto": "blue", "Bono Ahorro + pago externo": "blue", Efectivo: "green", "Histórico sin detalle de saldo": "neutral" }[title] || "purple";
+  // «Yape + Yape» lleva el color de Yape
+  const { mode, parts } = order.payment;
+  const same = mode === "external" && new Set(parts.map((p) => p.channel)).size === 1;
+  const title = same ? parts[0].channel : paymentTitle(order);
+  return { "Solo saldo": "slate", BCP: "blue", "Pago mixto": "blue", "Bono Ahorro + pago externo": "blue", Efectivo: "green", "Histórico sin detalle de saldo": "neutral" }[title] || "purple";
 };
 
 /** Desglose del pago, una línea por medio. */
