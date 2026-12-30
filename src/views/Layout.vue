@@ -612,24 +612,6 @@
             </span>
             <span>Historial de promociones</span>
           </a>
-          <a class="menu-item" href="/gestion-pedidos/packs-y-costos" @click="closeMenu">
-            <span class="icon">
-              <i class="fas fa-boxes"></i>
-            </span>
-            <span>Packs y costos</span>
-          </a>
-          <a class="menu-item" href="/gestion-pedidos/codigos" @click="closeMenu">
-            <span class="icon">
-              <i class="fas fa-barcode"></i>
-            </span>
-            <span>Códigos de pedido</span>
-          </a>
-          <a class="menu-item" href="/gestion-pedidos/accesos" @click="closeMenu">
-            <span class="icon">
-              <i class="fas fa-user-shield"></i>
-            </span>
-            <span>Accesos del equipo</span>
-          </a>
         </div>
 
         <div v-if="activeMenu === 'tools'" class="menu-items">
