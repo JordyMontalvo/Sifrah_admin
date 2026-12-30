@@ -222,7 +222,7 @@
         </section>
 
         <!-- PAGO Y DOCUMENTOS -->
-        <section v-if="tab === 'payment' && isCommercial" class="op-section is-indigo">
+        <section v-if="tab === 'payment' && isCommercial" class="op-section is-indigo is-solid">
           <h3>Pago y documentos</h3>
           <dl class="op-inline">
             <div><dt>Medio de pago</dt><dd><OrderTag :tone="paymentTone(order)">{{ paymentTitle(order) }}</OrderTag></dd></div>
@@ -299,7 +299,7 @@
         </section>
 
         <!-- HISTORIAL -->
-        <section v-if="tab === 'history' || !isCommercial" class="op-section is-history">
+        <section v-if="tab === 'history' || !isCommercial" class="op-section is-purple">
           <h3>{{ isCommercial ? "Historial del pedido" : "Historial de cambios" }}</h3>
           <ol class="op-timeline">
             <li v-for="(e, i) in order.timeline" :key="i">
@@ -636,10 +636,10 @@ export default {
 .op-link { font-size: 0.85rem; color: #5443b5; text-decoration: underline; }
 .op-section { border: 1px solid #e8ebf3; border-radius: 12px; padding: 0 20px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(23, 33, 58, 0.04); }
 .op-section h3 { margin: 0 -20px 16px; padding: 12px 20px 12px 17px; font-size: 0.95rem; font-weight: 600; border-left: 3px solid; border-radius: 11px 11px 0 0; }
-.op-section.is-purple h3 { background: #f9f7fe; color: #5b479e; border-color: #a596de; }
-.op-section.is-history h3 { background: #5740bb; color: #fff; border-color: #5740bb; font-weight: 700; }
+.op-section.is-purple h3 { background: #5740bb; color: #fff; border-color: #5740bb; font-weight: 700; }
 .op-section.is-teal h3 { background: #087c4d; color: #fff; border-color: #087c4d; font-weight: 700; }
 .op-section.is-indigo h3 { background: #f6f7fd; color: #45539b; border-color: #98a3dd; }
+.op-section.is-indigo.is-solid h3 { background: #45539b; color: #fff; border-color: #45539b; font-weight: 700; }
 .op-section.is-amber h3 { background: #fef9f0; color: #7a5410; border-color: #dbb673; }
 .op-section.is-green h3 { background: #087c4d; color: #fff; border-color: #087c4d; font-weight: 700; }
 .op-section.is-slate h3 { background: #455a75; color: #fff; border-color: #455a75; font-weight: 700; }
