@@ -347,7 +347,7 @@ export default {
     actionClass(o) {
       if (this.isDispatch) return `is-${o.delivery.state}-delivery`;
       if (!this.isFinance) return "is-view";
-      return { "is-pending": o.status === "pending", "is-approved": o.status === "approved" };
+      return { "is-pending": o.status === "pending", "is-approved": o.status === "approved", "is-void": ["cancelled", "rejected"].includes(o.status) };
     },
     actionLabel(o) {
       if (this.isDispatch) return { partial: "Continuar entrega", complete: "Ver detalle de entrega" }[o.delivery.state] || "Gestionar despacho";
@@ -503,6 +503,7 @@ export default {
 .om-action.is-view { background: #5740bb; border-color: #5740bb; color: #fff; }
 .om-action.is-pending { background: #f5c338; border-color: #e0ad1c; color: #192538; }
 .om-action.is-approved { background: #087c4d; border-color: #087c4d; color: #fff; }
+.om-action.is-void { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 .om-action.is-pending-delivery, .om-action.is-transit-delivery { background: #5025af; border-color: #5025af; color: #fff; }
 .om-action.is-partial-delivery { background: #b45309; border-color: #b45309; color: #fff; }
 .om-action.is-complete-delivery { background: #1859b8; border-color: #1859b8; color: #fff; }
