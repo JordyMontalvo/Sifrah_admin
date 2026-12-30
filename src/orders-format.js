@@ -57,9 +57,7 @@ export const statusTone = (s) =>
   ({ pending: "yellow", approved: "green", rejected: "red", cancelled: "red" }[s] || "neutral");
 
 export const deliveryTone = (order) => {
-  // Sin liberar: neutro si el pago está pendiente; rojo si el pedido ya no procede
-  if (order.delivery.state === "unavailable") return ["cancelled", "rejected"].includes(order.status) ? "red" : "neutral";
-  return { pending: "yellow", transit: "blue", partial: "orange", complete: "green" }[order.delivery.state];
+  return { unavailable: "red", pending: "yellow", transit: "blue", partial: "orange", complete: "green" }[order.delivery.state];
 };
 
 export const sponsorTone = (s) => ({ affiliated: "green", pending: "yellow", none: "red" }[s] || "neutral");
