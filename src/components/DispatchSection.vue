@@ -159,7 +159,7 @@ export default {
 .ds-box h3 { margin: 0 -20px 16px; padding: 12px 20px 12px 17px; font-size: 0.95rem; font-weight: 600; border-left: 3px solid; border-radius: 11px 11px 0 0; }
 .is-blue h3 { background: #f4f8fd; color: #2f5f96; border-color: #8bb4d6; }
 .is-data { background: #f8fafc; box-shadow: none; padding-bottom: 14px; }
-.is-data h3 { margin-bottom: 10px; padding-top: 9px; padding-bottom: 9px; background: #f3f6fa; color: #55617a; border-color: #c3ccda; font-size: 0.86rem; }
+.is-data h3 { margin-bottom: 10px; padding-top: 9px; padding-bottom: 9px; background: #455a75; color: #fff; border-color: #455a75; font-weight: 700; font-size: 0.86rem; }
 .is-data .ds-grid { grid-template-columns: repeat(3, 1fr); gap: 10px 20px; }
 .is-data .ds-grid dd { font-size: 0.87rem; }
 .is-main { border: 2px solid #087c4d; box-shadow: 0 4px 14px rgba(8, 124, 77, 0.12); }

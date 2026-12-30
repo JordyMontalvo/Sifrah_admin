@@ -505,7 +505,7 @@ export default {
 .om-action.is-approved { background: #087c4d; border-color: #087c4d; color: #fff; }
 .om-action.is-pending-delivery, .om-action.is-transit-delivery { background: #5025af; border-color: #5025af; color: #fff; }
 .om-action.is-partial-delivery { background: #b45309; border-color: #b45309; color: #fff; }
-.om-action.is-complete-delivery { background: #fff; border-color: #1859b8; color: #1859b8; }
+.om-action.is-complete-delivery { background: #1859b8; border-color: #1859b8; color: #fff; }
 .om-empty { text-align: center; padding: 40px !important; color: #64708a; }
 .om-error { margin: 0 16px 14px; padding: 12px; background: #fdeef0; color: #8d1b34; border-radius: 8px; }
 .om-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1100; background: #2b2d4f; color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; max-width: 90vw; box-shadow: 0 8px 24px rgba(23, 33, 58, 0.2); }
