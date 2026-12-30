@@ -226,7 +226,7 @@
         </section>
 
         <!-- PAGO Y DOCUMENTOS -->
-        <section v-if="tab === 'payment' && isCommercial" class="op-section is-indigo is-solid">
+        <section v-if="tab === 'payment' && isCommercial" class="op-section is-indigo">
           <h3>Pago y documentos</h3>
           <dl class="op-inline">
             <div><dt>Medio de pago</dt><dd><OrderTag :tone="paymentTone(order)">{{ paymentTitle(order) }}</OrderTag></dd></div>
@@ -628,7 +628,7 @@ export default {
 .op-products[open] summary { margin-bottom: 12px; }
 .op-name { display: block; margin-top: 4px; }
 .op-dispatch { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 0.86rem; color: #64708a; }
-.op-section.is-blue h3 { background: #1859b8; color: #fff; border-color: #1859b8; font-weight: 700; }
+.op-section.is-blue h3 { background: #f4f8fd; color: #2f5f96; border-color: #8bb4d6; }
 .op-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid #eff1f7; }
 .op-head h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
 .op-head p { color: #64708a; font-size: 0.85rem; }
@@ -639,9 +639,9 @@ export default {
 .op-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .op-btn:focus-visible, .op-tabs button:focus-visible { outline: 3px solid #a99fe8; outline-offset: 1px; }
 .op-btn.is-primary { background: #6656c4; border-color: #6656c4; color: #fff; }
-.op-btn.is-green { background: #17825d; border-color: #17825d; color: #fff; }
-.op-btn.is-amber { background: #fef4e0; border-color: #efd39c; color: #7a4d00; }
-.op-btn.is-red { background: #fdf1f3; border-color: #ecc0c9; color: #a61f3c; }
+.op-btn.is-green { background: #087c4d; border-color: #087c4d; color: #fff; }
+.op-btn.is-amber { background: #f5c338; border-color: #e0ad1c; color: #192538; }
+.op-btn.is-red { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 .op-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0; }
 .op-card { border: 1px solid #e8ebf3; border-top: 3px solid; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .op-card span { font-size: 0.8rem; color: #64708a; }
@@ -664,13 +664,12 @@ export default {
 .op-link { font-size: 0.85rem; color: #5443b5; text-decoration: underline; }
 .op-section { border: 1px solid #e8ebf3; border-radius: 12px; padding: 0 20px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(23, 33, 58, 0.04); }
 .op-section h3 { margin: 0 -20px 16px; padding: 12px 20px 12px 17px; font-size: 0.95rem; font-weight: 600; border-left: 3px solid; border-radius: 11px 11px 0 0; }
-.op-section.is-purple h3 { background: #5740bb; color: #fff; border-color: #5740bb; font-weight: 700; }
-.op-section.is-teal h3 { background: #087c4d; color: #fff; border-color: #087c4d; font-weight: 700; }
+.op-section.is-purple h3 { background: #f9f7fe; color: #5b479e; border-color: #a596de; }
+.op-section.is-teal h3 { background: #f3faf8; color: #1d6f60; border-color: #6bb8a9; }
 .op-section.is-indigo h3 { background: #f6f7fd; color: #45539b; border-color: #98a3dd; }
-.op-section.is-indigo.is-solid h3 { background: #45539b; color: #fff; border-color: #45539b; font-weight: 700; }
 .op-section.is-amber h3 { background: #fef9f0; color: #7a5410; border-color: #dbb673; }
 .op-section.is-green h3 { background: #087c4d; color: #fff; border-color: #087c4d; font-weight: 700; }
-.op-section.is-slate h3 { background: #455a75; color: #fff; border-color: #455a75; font-weight: 700; }
+.op-section.is-slate h3 { background: #f7f9fb; color: #4b5a72; border-color: #a9b4c6; }
 .op-section.is-rose { background: #fffafa; border-color: #f5e0e0; }
 .op-section.is-rose h3 { margin-bottom: 0; border-left: 0; }
 .op-section.is-green > .op-actions { border-top: 1px solid #eff1f7; padding-top: 16px; }

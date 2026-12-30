@@ -1,6 +1,10 @@
 <template>
   <details class="px" :open="order.payment.exceptional">
-    <summary><strong>Casos excepcionales</strong><small>Solo si el importe no coincide</small></summary>
+    <summary class="px-head">
+      <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+      <span><strong>Casos excepcionales</strong><small>¿El socio pagó de menos o de más? Regístralo aquí</small></span>
+      <i class="fas fa-chevron-down px-arrow" aria-hidden="true"></i>
+    </summary>
     <p class="px-help">Registra el importe real como una corrección auditada, sin editar la evidencia. Si falta dinero, añade otro pago recibido; si sobra, el sistema calcula el excedente.</p>
 
     <template v-if="order.payment.exceptional">
@@ -147,10 +151,19 @@ export default {
 </script>
 
 <style scoped>
-.px { border: 1px solid #dfe3ee; border-radius: 12px; background: #fcfdff; padding: 14px 18px; margin-bottom: 16px; }
+.px { border: 1px solid #f0c76a; border-radius: 12px; background: #fff; padding: 14px 18px; margin-bottom: 16px; }
 .px summary { cursor: pointer; font-size: 0.93rem; color: #34425c; }
 .px summary:focus-visible, .px button:focus-visible { outline: 3px solid #a99fe8; outline-offset: 2px; border-radius: 4px; }
-.px > summary small { display: block; margin-left: 16px; color: #64708a; font-size: 0.8rem; }
+.px > .px-head { display: flex; align-items: center; gap: 14px; margin: -14px -18px; padding: 14px 18px; list-style: none; border-left: 5px solid #f5c338; border-radius: 11px; background: #fff8e6; color: #7a4d00; }
+.px[open] > .px-head { margin-bottom: 0; border-radius: 11px 11px 0 0; }
+.px-head::-webkit-details-marker { display: none; }
+.px-head > i:first-child { font-size: 1.2rem; color: #b45309; }
+.px-head > span { flex: 1; }
+.px-head:hover { filter: brightness(0.98); }
+.px-head strong { font-size: 1rem; }
+.px-head small { display: block; color: #6b5320; font-size: 0.82rem; }
+.px-arrow { transition: transform 0.2s; }
+.px[open] > .px-head .px-arrow { transform: rotate(180deg); }
 .px summary strong { color: inherit; font-weight: 600; }
 .px-help { margin-top: 10px; font-size: 0.83rem; color: #55617a; }
 .px-item { border: 1px solid #dfe3ee; border-radius: 8px; background: #fff; padding: 12px 14px; margin-top: 12px; }
