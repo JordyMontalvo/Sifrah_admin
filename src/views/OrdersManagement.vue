@@ -494,7 +494,7 @@ export default {
 .om-code button { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #5443b5; cursor: pointer; }
 .om-code span { color: #64708a; }
 .om-name { width: 165px; min-width: 135px; max-width: 190px; overflow-wrap: anywhere; }
-.om-name strong { font-weight: 700; color: #17213a; }
+.om-name strong { font-size: 0.975rem; font-weight: 700; line-height: 1.35; color: #17213a; }
 .om-kind { min-width: 85px; }
 .om-ref { min-width: 90px; }
 .om-ref small { max-width: 160px; white-space: normal !important; overflow-wrap: anywhere; }

@@ -157,7 +157,7 @@ export default {
 .ps-code { white-space: nowrap; }
 .ps-code strong { color: #5443b5; font-weight: 600; }
 .ps-name { min-width: 170px; max-width: 240px; overflow-wrap: anywhere; }
-.ps-name strong { font-weight: 700; color: #17213a; }
+.ps-name strong { font-size: 0.975rem; font-weight: 700; line-height: 1.35; color: #17213a; }
 .ps .is-num { text-align: right; white-space: nowrap; }
 .ps tr > :first-child { padding-left: 20px; }
 .ps-empty { text-align: center; padding: 48px !important; color: #64708a; }
