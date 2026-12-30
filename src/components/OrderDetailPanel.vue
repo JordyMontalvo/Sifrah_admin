@@ -604,7 +604,7 @@ export default {
 .op-products[open] summary { margin-bottom: 12px; }
 .op-name { display: block; margin-top: 4px; }
 .op-dispatch { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 0.86rem; color: #64708a; }
-.op-section.is-blue h3 { background: #f4f8fd; color: #2f5f96; border-color: #8bb4d6; }
+.op-section.is-blue h3 { background: #1859b8; color: #fff; border-color: #1859b8; font-weight: 700; }
 .op-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid #eff1f7; }
 .op-head h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
 .op-head p { color: #64708a; font-size: 0.85rem; }
@@ -641,8 +641,8 @@ export default {
 .op-section.is-teal h3 { background: #087c4d; color: #fff; border-color: #087c4d; font-weight: 700; }
 .op-section.is-indigo h3 { background: #f6f7fd; color: #45539b; border-color: #98a3dd; }
 .op-section.is-amber h3 { background: #fef9f0; color: #7a5410; border-color: #dbb673; }
-.op-section.is-green h3 { background: #f3faf6; color: #17694c; border-color: #6cb99c; }
-.op-section.is-slate h3 { background: #f7f9fb; color: #4b5a72; border-color: #a9b4c6; }
+.op-section.is-green h3 { background: #087c4d; color: #fff; border-color: #087c4d; font-weight: 700; }
+.op-section.is-slate h3 { background: #455a75; color: #fff; border-color: #455a75; font-weight: 700; }
 .op-section.is-rose { background: #fffafa; border-color: #f5e0e0; }
 .op-section.is-rose h3 { margin-bottom: 0; border-left: 0; }
 .op-section.is-green > .op-actions { border-top: 1px solid #eff1f7; padding-top: 16px; }
