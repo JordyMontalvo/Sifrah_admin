@@ -119,6 +119,7 @@
             <footer class="om-pages">
               <span>{{ total }} {{ total === 1 ? "registro" : "registros" }}</span>
               <div>
+                <label>Mostrar: <select v-model.number="limit" @change="applyFilters"><option v-for="n in pageSizes" :key="n" :value="n">{{ n }}</option></select></label>
                 <button type="button" :disabled="loading || page <= 1" @click="goTo(page - 1)">Anterior</button>
                 <span>Página {{ page }} de {{ totalPages }}</span>
                 <button type="button" :disabled="loading || page >= totalPages" @click="goTo(page + 1)">Siguiente</button>
@@ -157,7 +158,7 @@ import OrderDetailPanel from "@/components/OrderDetailPanel";
 import api from "@/api";
 import { currentAccess, viewQuery, recallFilters, rememberFilters } from "@/access";
 import {
-  KINDS, money, dateTime, statusLabel, statusTone, deliveryLabel, deliveryTone, sponsorTone, externalNames, paymentTitle, paymentTone, paymentLines,
+  KINDS, PAGE_SIZES, money, dateTime, statusLabel, statusTone, deliveryLabel, deliveryTone, sponsorTone, externalNames, paymentTitle, paymentTone, paymentLines,
   periodName, phone, registrationYears, downloadCsv,
 } from "@/orders-format";
 
@@ -169,6 +170,8 @@ export default {
   data() {
     return {
       kinds: KINDS,
+      pageSizes: PAGE_SIZES,
+      limit: 20,
       access: currentAccess(),
       collapsed: false,
       filters: emptyFilters("affiliation"),
@@ -286,11 +289,12 @@ export default {
     },
     resetArea() {
       // Cada área vuelve con los filtros y la página que tenía
-      const { filters, page } = recallFilters(this.area);
+      const { filters, page, limit } = recallFilters(this.area);
       this.filters = { ...emptyFilters(this.isCommercial ? "affiliation" : "all"), ...filters };
       this.orders = [];
       clearTimeout(this.searchTimer);
       this.page = page || 1;
+      this.limit = PAGE_SIZES.includes(limit) ? limit : 20;
       this.load();
     },
     setKind(kind) {
@@ -318,7 +322,7 @@ export default {
     async load() {
       // Solo cuenta la última petición: una respuesta lenta no pisa a la nueva
       const request = (this.lastRequest = (this.lastRequest || 0) + 1);
-      rememberFilters(this.area, { filters: this.filters, page: this.page });
+      rememberFilters(this.area, { filters: this.filters, page: this.page, limit: this.limit });
       if (this.isPromotions) {
         this.loading = false;
         return; // esa pestaña carga su propio reporte
@@ -327,7 +331,7 @@ export default {
       this.loading = true;
       this.loadError = "";
       try {
-        const { data } = await api.orders.GET({ ...this.filters, area: this.area, page: this.page, limit: 20 });
+        const { data } = await api.orders.GET({ ...this.filters, area: this.area, page: this.page, limit: this.limit });
         if (request !== this.lastRequest) return;
         if (data.error) throw new Error(data.msg);
         this.orders = data.orders;
@@ -459,6 +463,9 @@ export default {
 .om-list-head h2 { font-size: 1.1rem; font-weight: 700; }
 .om-list-head div, .om-pages div { display: flex; gap: 8px; align-items: center; }
 .om-pages { font-size: 0.84rem; color: #64708a; }
+.om-pages label { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; }
+.om-pages select { height: 34px; border: 1px solid #dce1ec; border-radius: 8px; padding: 0 8px; background: #fff; color: #26314b; font: inherit; cursor: pointer; }
+.om-pages select:focus-visible { outline: 3px solid #a99fe8; outline-offset: 1px; }
 .om-list-head button, .om-pages button, .om-error button { border: 1px solid #dce1ec; background: #fff; border-radius: 8px; padding: 7px 13px; font: inherit; font-size: 0.82rem; font-weight: 600; color: #3b4663; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
 .om-list-head button:hover:not(:disabled), .om-pages button:hover:not(:disabled) { background: #f7f5fd; border-color: #c9c0ee; color: #5443b5; }
 .om-tabs button:hover:not(.active) { background: #f8f9fc; color: #26314b; }

@@ -37,6 +37,7 @@
     <footer>
       <span>{{ total }} {{ total === 1 ? "venta" : "ventas" }} · {{ quantity }} {{ quantity === 1 ? "pack" : "packs" }} · {{ money(amount) }}</span>
       <div>
+        <label>Mostrar: <select v-model.number="limit" @change="applyFilters"><option v-for="n in pageSizes" :key="n" :value="n">{{ n }}</option></select></label>
         <button type="button" :disabled="loading || page <= 1" @click="goTo(page - 1)">Anterior</button>
         <span>Página {{ page }} de {{ totalPages }}</span>
         <button type="button" :disabled="loading || page >= totalPages" @click="goTo(page + 1)">Siguiente</button>
@@ -48,7 +49,7 @@
 <script>
 import api from "@/api";
 import { recallFilters, rememberFilters } from "@/access";
-import { KINDS, money, dateTime, periodName, downloadCsv } from "@/orders-format";
+import { KINDS, PAGE_SIZES, money, dateTime, periodName, downloadCsv } from "@/orders-format";
 
 const VIEW = "promociones-ventas";
 const emptyFilters = () => ({ search: "", period: "", year: "", office: "" });
@@ -58,7 +59,7 @@ export default {
   props: { years: { type: Array, required: true } },
   data() {
     return {
-      kinds: KINDS, filters: emptyFilters(), selected: "", sales: [], options: { offices: [], periods: [], promotions: [] },
+      kinds: KINDS, pageSizes: PAGE_SIZES, limit: 20, filters: emptyFilters(), selected: "", sales: [], options: { offices: [], periods: [], promotions: [] },
       total: 0, quantity: 0, amount: 0, page: 1, totalPages: 1, loading: false, loadError: "",
     };
   },
@@ -66,10 +67,11 @@ export default {
     hasFilters() { return !!this.selected || Object.values(this.filters).some(Boolean); },
   },
   created() {
-    const { filters, selected, page } = recallFilters(VIEW);
+    const { filters, selected, page, limit } = recallFilters(VIEW);
     this.filters = { ...this.filters, ...filters };
     this.selected = selected || "";
     this.page = page || 1;
+    this.limit = PAGE_SIZES.includes(limit) ? limit : 20;
     this.load();
   },
   beforeDestroy() { clearTimeout(this.searchTimer); },
@@ -95,11 +97,11 @@ export default {
     },
     async load() {
       const request = (this.lastRequest = (this.lastRequest || 0) + 1);
-      rememberFilters(VIEW, { filters: this.filters, selected: this.selected, page: this.page });
+      rememberFilters(VIEW, { filters: this.filters, selected: this.selected, page: this.page, limit: this.limit });
       this.loading = true;
       this.loadError = "";
       try {
-        const { data } = await api.orders.promotionSales({ ...this.params(), page: this.page });
+        const { data } = await api.orders.promotionSales({ ...this.params(), page: this.page, limit: this.limit });
         if (request !== this.lastRequest) return;
         if (data.error) throw new Error(data.msg);
         ["sales", "options", "total", "quantity", "amount", "page", "totalPages"].forEach((k) => { this[k] = data[k]; });
@@ -138,6 +140,9 @@ export default {
 .ps a { color: #5443b5; text-decoration: underline; }
 .ps footer { font-size: 0.84rem; color: #64708a; }
 .ps footer div { display: flex; align-items: center; gap: 8px; }
+.ps footer label { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; }
+.ps footer select { height: 34px; border: 1px solid #dce1ec; border-radius: 8px; padding: 0 8px; background: #fff; color: #26314b; font: inherit; cursor: pointer; }
+.ps footer select:focus-visible { outline: 3px solid #a99fe8; outline-offset: 1px; }
 .ps button { border: 1px solid #dce1ec; background: #fff; border-radius: 8px; padding: 7px 13px; font: inherit; font-size: 0.82rem; font-weight: 600; color: #3b4663; white-space: nowrap; cursor: pointer; }
 .ps button.is-view { background: #5740bb; border-color: #5740bb; color: #fff; }
 .ps button:disabled { opacity: 0.55; cursor: not-allowed; }

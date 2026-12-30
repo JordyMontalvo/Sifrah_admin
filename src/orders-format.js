@@ -1,5 +1,8 @@
 // Textos y formatos compartidos por la página y el detalle de Gestión de pedidos
 
+/** Cantidades que ofrece «Mostrar» en las listas de pedidos. */
+export const PAGE_SIZES = [10, 20, 50, 100, 200, 500, 1000];
+
 export const KINDS = {
   affiliation: "Afiliación",
   activation: "Recompra / Activación",
