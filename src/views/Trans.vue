@@ -86,6 +86,7 @@
           :total-pages="totalPages"
           :total-items="totalItems"
           :items-per-page="itemsPerPage"
+          :page-sizes="[10, 20, 50, 100, 200, 500, 1000]"
           search-placeholder="Buscar por nombre, ID o afiliación..."
           :filters="tableFilters"
           @action="handleTableAction"

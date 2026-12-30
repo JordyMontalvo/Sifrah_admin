@@ -283,10 +283,7 @@
       <div class="pagination-size">
         <label>Mostrar:</label>
         <select v-model="itemsPerPage" @change="handlePageSizeChange">
-          <option value="10">10</option>
-          <option value="20">20</option>
-          <option value="50">50</option>
-          <option value="100">100</option>
+          <option v-for="n in pageSizes" :key="n" :value="n">{{ n }}</option>
         </select>
       </div>
     </div>
@@ -354,6 +351,11 @@ export default {
     itemsPerPage: {
       type: Number,
       default: 20,
+    },
+    /** Cantidades que ofrece «Mostrar». */
+    pageSizes: {
+      type: Array,
+      default: () => [10, 20, 50, 100],
     },
     searchPlaceholder: {
       type: String,
