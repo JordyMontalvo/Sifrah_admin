@@ -76,7 +76,7 @@
                   <tr v-for="o in orders" :key="o.kind + o.id">
                     <td class="om-code"><button v-if="o.order_code" type="button" :title="`Copiar ${o.order_code}`" @click="copy(o.order_code)">{{ o.order_code }} <i class="far fa-copy"></i></button><span v-else>Sin código</span></td>
                     <td class="om-date">{{ dateTime(o.date) }}<small>{{ periodName(o.period_label) }}</small></td>
-                    <td class="om-name">{{ o.customer.name }}<small v-if="o.customer.dni">DNI: {{ o.customer.dni }}</small><small v-if="o.customer.phone">Cel. {{ phone(o.customer.phone) }}</small></td>
+                    <td class="om-name"><strong>{{ o.customer.name }}</strong><small v-if="o.customer.dni">DNI: {{ o.customer.dni }}</small><small v-if="o.customer.phone">Cel. {{ phone(o.customer.phone) }}</small></td>
                     <template v-if="isFinance">
                       <td class="om-kind">{{ kinds[o.kind] }}<small v-if="o.is_upgrade">Upgrade</small></td>
                       <td class="om-num">{{ money(o.total) }}</td>
@@ -494,6 +494,7 @@ export default {
 .om-code button { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: #5443b5; cursor: pointer; }
 .om-code span { color: #64708a; }
 .om-name { width: 165px; min-width: 135px; max-width: 190px; overflow-wrap: anywhere; }
+.om-name strong { font-weight: 700; color: #17213a; }
 .om-kind { min-width: 85px; }
 .om-ref { min-width: 90px; }
 .om-ref small { max-width: 160px; white-space: normal !important; overflow-wrap: anywhere; }

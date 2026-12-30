@@ -23,7 +23,7 @@
           <tr v-for="(s, i) in sales" :key="i">
             <td class="ps-code"><strong>{{ s.order_code || "Sin código" }}</strong><small>{{ kinds[s.kind] }}</small></td>
             <td class="ps-code">{{ dateTime(s.date) }}</td>
-            <td class="ps-name">{{ s.customer }}<small v-if="s.dni">DNI: {{ s.dni }}</small></td>
+            <td class="ps-name"><strong>{{ s.customer }}</strong><small v-if="s.dni">DNI: {{ s.dni }}</small></td>
             <td>{{ s.office_name || "—" }}</td>
             <td class="ps-name">{{ s.promotion }}</td>
             <td class="is-num">{{ s.quantity }}</td>
@@ -157,6 +157,7 @@ export default {
 .ps-code { white-space: nowrap; }
 .ps-code strong { color: #5443b5; font-weight: 600; }
 .ps-name { min-width: 170px; max-width: 240px; overflow-wrap: anywhere; }
+.ps-name strong { font-weight: 700; color: #17213a; }
 .ps .is-num { text-align: right; white-space: nowrap; }
 .ps tr > :first-child { padding-left: 20px; }
 .ps-empty { text-align: center; padding: 48px !important; color: #64708a; }
